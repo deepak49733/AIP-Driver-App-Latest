@@ -9,6 +9,7 @@ import static com.sc.aipdriver.activities.ui.FarmListRoute.formatToMMDDYYYY;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -61,6 +62,7 @@ import com.sc.aipdriver.activities.models.CommonError;
 import com.sc.aipdriver.activities.models.TempBags;
 import com.sc.aipdriver.activities.room.PhotoSyncDao;
 import com.sc.aipdriver.activities.room.PhotoSyncEntity;
+import com.sc.aipdriver.activities.room.RideSyncEntity;
 import com.sc.aipdriver.activities.ui.Utility;
 import com.sc.aipdriver.activities.worker.SyncScheduler;
 
@@ -979,49 +981,61 @@ public class LoadTemprature extends BottomSheetDialogFragment {
 
     public void FinishDataMail() {
         try {
+            String pId = sharedprefrenceManager.getParentId();
+            String rId = sharedprefrenceManager.getRideId();
+            String rRouteId = (routeId != null && !routeId.isEmpty() && !routeId.equals("0")) ? routeId : String.valueOf(sharedprefrenceManager.getRouteId());
 
             JsonObject request = new JsonObject();
-            request.addProperty("ParentId", sharedprefrenceManager.getParentId());
-            request.addProperty("FIRMID", farmid);
-            request.addProperty("rideId", sharedprefrenceManager.getRideId());
-            Log.d("LOGIN__", "IN API ROUTE ID IS " + routeId);
-            request.addProperty("RouteId", routeId);
+            request.addProperty("ParentId", pId != null ? pId : "");
+            request.addProperty("FIRMID", farmid != null ? farmid : "");
+            request.addProperty("rideId", rId != null ? rId : "");
+            request.addProperty("RouteId", rRouteId != null ? rRouteId : "");
+
+            Context ctx = activity != null ? activity : getContext();
+            if (ctx != null && !com.sc.aipdriver.activities.IsInternetAvailableKt.isInternetAvailable(ctx)) {
+                queueFinishMailSync(request, ctx);
+                return;
+            }
+
             Call<CommonError> call = apiService2.rideFinishEmail(request, sharedprefrenceManager.getDriverID(), sharedprefrenceManager.getToken());
             call.enqueue(new Callback<CommonError>() {
                 @Override
                 public void onResponse(Call<CommonError> call, Response<CommonError> response) {
-
-                    if (response.code() == 200) {
-
-                        // finishCompleteRide();
-
-                    } else {
-                        try {
-
-                            CommonError loginError = gson.fromJson(
-                                    response.errorBody().string(),
-                                    CommonError.class
-                            );
-
-                            Log.e("Data", loginError.getMessage());
-
-                        } catch (Exception e) {
-                            e.printStackTrace();
-                            Log.e("Data", e.toString());
-                        }
+                    if (response.code() != 200) {
+                        if (ctx != null) queueFinishMailSync(request, ctx);
                     }
                 }
 
                 @Override
                 public void onFailure(Call<CommonError> call, Throwable t) {
-                    Log.e("errorratro", t.getMessage());
+                    Log.e("errorratro", t.getMessage() != null ? t.getMessage() : "Error");
+                    if (ctx != null) queueFinishMailSync(request, ctx);
                 }
             });
-
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
 
+    private void queueFinishMailSync(JsonObject request, Context ctx) {
+        try {
+            String token = sharedprefrenceManager.getToken();
+            if (token == null || token.isEmpty()) return;
+
+            String payload = gson != null ? gson.toJson(request) : request.toString();
+            new Thread(() -> {
+                try {
+                    AppDatabase db = AppDatabase.Companion.getDatabase(ctx);
+                    db.rideSyncDao().insert(new RideSyncEntity(0, token, payload, "FINISH_EMAIL", false));
+                    SyncScheduler.INSTANCE.runImmediateSync(ctx);
+                    Log.d("Offline__", "Finish mail queued for sync in LoadTemprature");
+                } catch (Exception e) {
+                    Log.e("DB_ERROR", "Failed to queue FINISH_EMAIL: " + e.getMessage());
+                }
+            }).start();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     public void uploadImages(MultipartBody.Part img1, MultipartBody.Part img2, MultipartBody.Part img3, MultipartBody.Part img4) {

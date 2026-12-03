@@ -59,4 +59,10 @@ public interface ImprovedPriorityFarmDao {
     @Query("UPDATE improved_priority_farms SET RideId = :newRideId WHERE id = :farmId AND orderdate = :date")
     void updateRideId(int farmId, String date, String newRideId);
 
+    @Query("SELECT * FROM improved_priority_farms WHERE id = :farmId LIMIT 1")
+    ImprovedPriorityFarmData getFarmById(int farmId);
+
+    @Query("UPDATE improved_priority_farms SET RideId = :newRideId WHERE id = :farmId")
+    void updateRideIdByFarmId(int farmId, String newRideId);
+
 }

@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import com.sc.aipdriver.activities.isInternetAvailable
 import com.bumptech.glide.Glide
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -1270,44 +1271,57 @@ class FarmDetailActivity : AppCompatActivity(), OnClickSubmit {
     }
     fun FinishDataMail() {
         try {
-            val request =  JsonObject();
-            request.addProperty("ParentId",sharedprefrenceManager!!.parentId)
-            request.addProperty("FIRMID",farmId)
-            request.addProperty("rideId",sharedprefrenceManager!!.rideId + "")
-            request.addProperty("RouteId",routeid)
-            val call = apiService3!!.rideFinishEmail(request,sharedprefrenceManager!!.driverID,sharedprefrenceManager!!.token)
+            val request = JsonObject().apply {
+                addProperty("ParentId", sharedprefrenceManager!!.parentId)
+                addProperty("FIRMID", farmId)
+                addProperty("rideId", sharedprefrenceManager!!.rideId + "")
+                addProperty("RouteId", routeid)
+            }
+
+            if (!isInternetAvailable(this)) {
+                queueFinishMailSync(request)
+                return
+            }
+
+            val call = apiService3!!.rideFinishEmail(request, sharedprefrenceManager!!.driverID, sharedprefrenceManager!!.token)
             call.enqueue(object : Callback<CommonError?> {
-                override fun onResponse(
-                    call: Call<CommonError?>,
-                    response: Response<CommonError?>
-                ) {
-                    if (response.code() == 200) {
-                        //  Log.e("ta", response.body());
-                        Log.d("LOGIN__","Finish data mail success")
-                        // finishCompleteRide();
-                      //  sendLog("End")
-                    } else try {
-                        val loginError = gson!!.fromJson(
-                            response.errorBody()!!.string(),
-                            CommonError::class.java
-                        )
-                        //  errorDialog(loginError.getMessage());
-                        Log.e("Data", loginError.message)
-                    } catch (e: java.lang.Exception) {
-
-                        e.printStackTrace()
-                        Log.e("Data", e.toString())
+                override fun onResponse(call: Call<CommonError?>, response: Response<CommonError?>) {
+                    if (response.code() != 200) {
+                        queueFinishMailSync(request)
                     }
-
                 }
 
                 override fun onFailure(call: Call<CommonError?>, t: Throwable) {
-
-                    Log.e("errorratro", t.message!!)
+                    Log.e("errorratro", t.message ?: "Error")
+                    queueFinishMailSync(request)
                 }
             })
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             e.printStackTrace()
+        }
+    }
+
+    private fun queueFinishMailSync(request: JsonObject) {
+        val token = sharedprefrenceManager?.token
+        if (token.isNullOrEmpty()) return
+
+        val payload = gson?.toJson(request) ?: request.toString()
+        java.util.concurrent.Executors.newSingleThreadExecutor().execute {
+            try {
+                val db = com.sc.aipdriver.activities.room.AppDatabase.getDatabase(this)
+                db.rideSyncDao().insert(
+                    com.sc.aipdriver.activities.room.RideSyncEntity(
+                        token = token,
+                        payload = payload,
+                        apiType = "FINISH_EMAIL",
+                        isSynced = false
+                    )
+                )
+                com.sc.aipdriver.activities.worker.SyncScheduler.runImmediateSync(this)
+                Log.d("Offline__", "Finish mail queued for sync in FarmDetailActivity")
+            } catch (e: Exception) {
+                Log.e("DB_ERROR", "Failed to queue FINISH_EMAIL: ${e.message}")
+            }
         }
     }
 

@@ -749,6 +749,16 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
 
                     runImmediateSync(this)
                     loadFromDB(false)
+
+                    val targetFarmId = if (farmIdd != 0) farmIdd.toString() else rideFinishRequest.firmId ?: ""
+                    if (targetFarmId.isNotEmpty() && targetFarmId != "0") {
+                        FinishDataMail(
+                            targetFarmId,
+                            routeid,
+                            rideId,
+                            true
+                        )
+                    }
                 } catch (e: Exception) {
                     Log.e("DB_ERROR", e.message ?: "DB insert failed")
                 }
@@ -1403,24 +1413,22 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         senddMail:Boolean
     ) {
         this.sendMail = senddMail
-            temprature = liRoutePlannerDetails!!.get(0)!!.temperatureOfSemenLoaded
-            bagsDelivered = liRoutePlannerDetails.get(0)!!.numberOfBagsLoaded
-            bagsDeliveredd = liRoutePlannerDetails.get(0)!!.numberOfBagsLoaded
-            refTemp = liRoutePlannerDetails.get(0)!!.customerSeemanCoolarTemp
-            Log.d("Offline__","line 2016")
-            this.comments = comments
-            FinishData("", "")
+        temprature = liRoutePlannerDetails!!.get(0)!!.temperatureOfSemenLoaded
+        bagsDelivered = liRoutePlannerDetails.get(0)!!.numberOfBagsLoaded
+        bagsDeliveredd = liRoutePlannerDetails.get(0)!!.numberOfBagsLoaded
+        refTemp = liRoutePlannerDetails.get(0)!!.customerSeemanCoolarTemp
+        Log.d("Offline__","line 2016")
+        this.comments = comments
+        FinishData("", "")
 
-        if (senddMail) {
-            val targetFarmId = if (farmIdd != 0) farmIdd.toString() else sharedprefrenceManager?.fid ?: ""
-            if (targetFarmId.isNotEmpty() && targetFarmId != "0") {
-                FinishDataMail(
-                    targetFarmId,
-                    routeid,
-                    rideId,
-                    true // Force send after photo upload
-                )
-            }
+        val targetFarmId = if (farmIdd != 0) farmIdd.toString() else sharedprefrenceManager?.fid ?: ""
+        if (targetFarmId.isNotEmpty() && targetFarmId != "0") {
+            FinishDataMail(
+                targetFarmId,
+                routeid,
+                rideId,
+                true // Force queue email for farm completion
+            )
         }
     }
 
@@ -1502,11 +1510,24 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
             }
         }
 
+        var pId = if (parentIdd != 0) parentIdd.toString() else sharedprefrenceManager?.parentId
+        if (pId.isNullOrEmpty() || pId == "0") {
+            pId = sharedprefrenceManager?.parentId ?: "0"
+        }
+
+        var rRouteId = routeId
+        if (rRouteId.isNullOrEmpty() || rRouteId == "0") {
+            rRouteId = this.routeid
+        }
+        if (rRouteId.isNullOrEmpty() || rRouteId == "0") {
+            rRouteId = sharedprefrenceManager?.routeId?.toString() ?: ""
+        }
+
         val request = JsonObject().apply {
-            addProperty("ParentId", sharedprefrenceManager!!.getParentId())
-            addProperty("FIRMID", farmId)
+            addProperty("ParentId", pId ?: "")
+            addProperty("FIRMID", farmId ?: "")
             addProperty("rideId", finalRideId ?: "")
-            addProperty("RouteId", routeId)
+            addProperty("RouteId", rRouteId ?: "")
         }
         
         if (sharedprefrenceManager!!.isSyncMode) {
@@ -1514,7 +1535,10 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
             return
         }
 
-        if (!isInternetAvailable(this)) return
+        if (!isInternetAvailable(this)) {
+            queueFinishMailSync(request, farmId, force)
+            return
+        }
 
         try {
             val api = ApiClient.getHttp1Client(this@ImprovedFarmList).create<ApiInterface?>(ApiInterface::class.java)
@@ -1524,10 +1548,13 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                 override fun onResponse(call: Call<CommonError?>, response: Response<CommonError?>) {
                     if (response.code() == 200) {
                         markEmailSentInDb(farmId)
+                    } else {
+                        queueFinishMailSync(request, farmId, force)
                     }
                 }
                 override fun onFailure(call: Call<CommonError?>, t: Throwable) {
-                    Log.e("errorratro", t.message!!)
+                    Log.e("errorratro", t.message ?: "Error sending email")
+                    queueFinishMailSync(request, farmId, force)
                 }
             })
         } catch (e: Exception) {

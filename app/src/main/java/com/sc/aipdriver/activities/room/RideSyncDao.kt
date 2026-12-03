@@ -22,4 +22,7 @@ interface RideSyncDao {
     // ✅ NEW: delete after sync
     @Query("DELETE FROM ride_sync WHERE id = :id")
     fun deleteById(id: Int)
+
+    @Query("UPDATE ride_sync SET payload = :payload WHERE id = :id")
+    fun updatePayload(id: Int, payload: String)
 }

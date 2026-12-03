@@ -591,19 +591,60 @@ public class PhotoDialog extends BottomSheetDialogFragment {
 
     public void FinishDataMail() {
         try {
-            String finalRideId = (rideId == null || rideId.equals("0")) ? parentId : rideId;
-            if (finalRideId == null || finalRideId.equals("0")) finalRideId = sharedprefrenceManager.getRideId();
+            String pId = (parentId != null && !parentId.isEmpty() && !parentId.equals("0")) ? parentId : sharedprefrenceManager.getParentId();
+            String rId = (rideId != null && !rideId.isEmpty() && !rideId.equals("0")) ? rideId : sharedprefrenceManager.getRideId();
+            String rRouteId = (routeId != null && !routeId.isEmpty() && !routeId.equals("0")) ? routeId : String.valueOf(sharedprefrenceManager.getRouteId());
 
             JsonObject request = new JsonObject();
-            request.addProperty("ParentId", parentId);
-            request.addProperty("FIRMID", farmid);
-            request.addProperty("rideId", finalRideId);
-            request.addProperty("RouteId", routeId);
-            
+            request.addProperty("ParentId", pId != null ? pId : "");
+            request.addProperty("FIRMID", farmid != null ? farmid : "");
+            request.addProperty("rideId", rId != null ? rId : "");
+            request.addProperty("RouteId", rRouteId != null ? rRouteId : "");
+
+            Context ctx = getValidContext();
+            if (ctx != null && !isInternetAvailable(ctx)) {
+                queueFinishMailSync(request);
+                return;
+            }
+
             apiService2.rideFinishEmail(request, sharedprefrenceManager.getDriverID(), sharedprefrenceManager.getToken()).enqueue(new Callback<CommonError>() {
-                @Override public void onResponse(Call<CommonError> call, Response<CommonError> response) {}
-                @Override public void onFailure(Call<CommonError> call, Throwable t) {}
+                @Override 
+                public void onResponse(Call<CommonError> call, Response<CommonError> response) {
+                    if (response.code() != 200) {
+                        queueFinishMailSync(request);
+                    }
+                }
+                @Override 
+                public void onFailure(Call<CommonError> call, Throwable t) {
+                    queueFinishMailSync(request);
+                }
             });
-        } catch (Exception e) { e.printStackTrace(); }
+        } catch (Exception e) { 
+            e.printStackTrace(); 
+        }
+    }
+
+    private void queueFinishMailSync(JsonObject request) {
+        try {
+            String token = sharedprefrenceManager.getToken();
+            if (token == null || token.isEmpty()) return;
+
+            String payload = gson != null ? gson.toJson(request) : request.toString();
+            Context ctx = getValidContext();
+            if (ctx == null) return;
+
+            new Thread(() -> {
+                try {
+                    AppDatabase db = AppDatabase.Companion.getDatabase(ctx);
+                    db.rideSyncDao().insert(new RideSyncEntity(0, token, payload, "FINISH_EMAIL", false));
+                    SyncScheduler.INSTANCE.runImmediateSync(ctx);
+                    Log.d("Offline__", "Finish mail queued for sync in PhotoDialog");
+                } catch (Exception e) {
+                    Log.e("DB_ERROR", "Failed to queue FINISH_EMAIL: " + e.getMessage());
+                }
+            }).start();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }

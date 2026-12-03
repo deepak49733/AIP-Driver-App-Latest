@@ -107,12 +107,47 @@ class SyncWorker(
                             if (!serverRideId.isNullOrEmpty() && !offlineRideId.isNullOrEmpty()) {
                                 db.photoSyncDao().updateRideId("FARM_END", offlineRideId, serverRideId)
                                 val firmId = req.liRoutePlannerDetail?.get(0)?.firmid?.toIntOrNull() ?: 0
-                                if (firmId != 0) db.improvedPriorityFarmDao().updateRideId(firmId, req.orderDate, serverRideId)
+                                if (firmId != 0) {
+                                    db.improvedPriorityFarmDao().updateRideId(firmId, req.orderDate, serverRideId)
+                                    db.improvedPriorityFarmDao().updateRideIdByFarmId(firmId, serverRideId)
+                                }
+
+                                // Update queued FINISH_EMAIL payloads in ride_sync table
+                                val pendingEmails = db.rideSyncDao().getPending()
+                                for (p in pendingEmails) {
+                                    if (p.apiType == "FINISH_EMAIL") {
+                                        try {
+                                            val pJson = Gson().fromJson(p.payload, JsonObject::class.java)
+                                            val pFirmId = pJson.get("FIRMID")?.asString?.toIntOrNull() ?: 0
+                                            val pRideId = pJson.get("rideId")?.asString ?: ""
+                                            if (pFirmId == firmId || pRideId == offlineRideId || pRideId == "0" || pRideId.startsWith("OFF_") || pRideId.isEmpty()) {
+                                                pJson.addProperty("rideId", serverRideId)
+                                                db.rideSyncDao().updatePayload(p.id, Gson().toJson(pJson))
+                                            }
+                                        } catch (e: Exception) { e.printStackTrace() }
+                                    }
+                                }
                             }
                         }
                         res
                     }
-                    "LOG" -> apiService.sendLog(Gson().fromJson(entity.payload, RouteLog::class.java), entity.token).execute()
+                    "LOG" -> {
+                        val routeLog = Gson().fromJson(entity.payload, RouteLog::class.java)
+                        var logRideId = routeLog.rideId
+                        if (logRideId.isNullOrEmpty() || logRideId.startsWith("OFF_") || logRideId == "0") {
+                            val prefRideId = sharedPref.rideId
+                            if (!prefRideId.isNullOrEmpty() && !prefRideId.startsWith("OFF_") && prefRideId != "0") {
+                                logRideId = prefRideId
+                                routeLog.rideId = logRideId
+                            }
+                        }
+                        if (logRideId.isNullOrEmpty() || logRideId.startsWith("OFF_") || logRideId == "0") {
+                            Log.w("SyncWorker", "Skipping log sync for entity ${entity.id}: valid server rideId not available")
+                            null
+                        } else {
+                            apiService.sendLog(routeLog, entity.token).execute()
+                        }
+                    }
                     "FINISH" -> apiHTTP1.rideFinish(Gson().fromJson(entity.payload, RideFinishRequest::class.java), sharedPref.driverID, entity.token).execute()
                     "RECEIPT" -> {
                         val req = Gson().fromJson(entity.payload, ReceiptResponse::class.java)
@@ -132,6 +167,12 @@ class SyncWorker(
                 if (response?.isSuccessful == true) {
                     db.rideSyncDao().markSynced(entity.id)
                     db.rideSyncDao().deleteById(entity.id)
+                } else if (response != null && response.code() == 400) {
+                    Log.e("SyncWorker", "Entity ${entity.id} (${entity.apiType}) failed with 400 Bad Request. Deleting invalid entity to unblock queue.")
+                    db.rideSyncDao().deleteById(entity.id)
+                } else if (response == null) {
+                    Log.w("SyncWorker", "Entity ${entity.id} (${entity.apiType}) skipped.")
+                    continue
                 } else return Result.retry()
             }
 
@@ -229,22 +270,58 @@ class SyncWorker(
                 if (entity.apiType != "FINISH_EMAIL") continue
                 try {
                     val json = gson.fromJson(entity.payload, JsonObject::class.java)
-                    val firmId = json.get("FIRMID")?.asString?.trim() ?: ""
+                    val firmIdStr = json.get("FIRMID")?.asString?.trim() ?: ""
+                    val firmIdInt = firmIdStr.toIntOrNull() ?: 0
                     var rideId = json.get("rideId")?.asString?.trim() ?: ""
-                    if (rideId.startsWith("OFF_") || rideId == "0" || rideId.isEmpty()) {
-                        val farm = db.improvedPriorityFarmDao().getFarmByIdAndDate(firmId.toIntOrNull() ?: 0, com.sc.aipdriver.activities.ui.FarmListRoute.formatToMMDDYYYY(sharedPref.date))
-                        if (farm != null && !farm.rideId.startsWith("OFF_") && farm.rideId != "0" && farm.rideId.isNotEmpty()) {
-                            rideId = farm.rideId; json.addProperty("rideId", rideId)
+                    var parentId = json.get("ParentId")?.asString?.trim() ?: ""
+                    var routeId = json.get("RouteId")?.asString?.trim() ?: ""
+
+                    if (parentId.isEmpty() || parentId == "0") {
+                        val prefParentId = sharedPref.parentId
+                        if (!prefParentId.isNullOrEmpty() && prefParentId != "0") {
+                            parentId = prefParentId
+                            json.addProperty("ParentId", parentId)
                         }
                     }
-                    if (rideId == "0" || rideId.isEmpty()) {
-                        Log.w("SyncWorker", "Skipping email sync for firm $firmId: rideId is 0 or empty")
+
+                    if (routeId.isEmpty() || routeId == "0") {
+                        val prefRouteId = sharedPref.routeId
+                        if (!prefRouteId.isNullOrEmpty() && prefRouteId != "0") {
+                            routeId = prefRouteId
+                            json.addProperty("RouteId", routeId)
+                        }
+                    }
+
+                    if (rideId.startsWith("OFF_") || rideId == "0" || rideId.isEmpty()) {
+                        if (firmIdInt != 0) {
+                            var farm = db.improvedPriorityFarmDao().getFarmByIdAndDate(firmIdInt, com.sc.aipdriver.activities.ui.FarmListRoute.formatToMMDDYYYY(sharedPref.date))
+                            if (farm == null || farm.rideId.startsWith("OFF_") || farm.rideId == "0" || farm.rideId.isEmpty()) {
+                                farm = db.improvedPriorityFarmDao().getFarmById(firmIdInt)
+                            }
+                            if (farm != null && !farm.rideId.startsWith("OFF_") && farm.rideId != "0" && farm.rideId.isNotEmpty()) {
+                                rideId = farm.rideId
+                                json.addProperty("rideId", rideId)
+                            } else {
+                                val prefRideId = sharedPref.rideId
+                                if (!prefRideId.isNullOrEmpty() && !prefRideId.startsWith("OFF_") && prefRideId != "0") {
+                                    rideId = prefRideId
+                                    json.addProperty("rideId", rideId)
+                                }
+                            }
+                        }
+                    }
+
+                    if (rideId.startsWith("OFF_") || rideId == "0" || rideId.isEmpty()) {
+                        Log.w("SyncWorker", "Skipping email sync for firm $firmIdStr: server rideId is not yet available")
                         continue
                     }
-                    val key = "$firmId-$rideId"
+
+                    val key = "$firmIdStr-$rideId"
                     if (processedKeys.contains(key)) {
-                        db.rideSyncDao().deleteById(entity.id); continue
+                        db.rideSyncDao().deleteById(entity.id)
+                        continue
                     }
+
                     val res = apiHTTP1.rideFinishEmail(json, sharedPref.driverID, entity.token).execute()
                     if (res.isSuccessful) {
                         processedKeys.add(key)
@@ -255,16 +332,17 @@ class SyncWorker(
                                 try {
                                     val pJson = gson.fromJson(p.payload, JsonObject::class.java)
                                     val pFirmId = pJson.get("FIRMID")?.asString ?: ""
-                                    val pRideId = pJson.get("rideId")?.asString ?: ""
-                                    if (pFirmId == firmId && (pRideId == rideId || pRideId == json.get("rideId")?.asString)) {
+                                    if (pFirmId == firmIdStr) {
                                         db.rideSyncDao().deleteById(p.id)
                                     }
                                 } catch (e: Exception) {}
                             }
                         }
-                        if (firmId.isNotEmpty()) db.improvedPriorityFarmDao().updateEmailSent(firmId.toIntOrNull() ?: 0, com.sc.aipdriver.activities.ui.FarmListRoute.formatToMMDDYYYY(sharedPref.date), 1)
+                        if (firmIdInt != 0) {
+                            db.improvedPriorityFarmDao().updateEmailSent(firmIdInt, com.sc.aipdriver.activities.ui.FarmListRoute.formatToMMDDYYYY(sharedPref.date), 1)
+                        }
                     } else {
-                        Log.e("SyncWorker", "rideFinishEmail failed with code ${res.code()} for firm $firmId")
+                        Log.e("SyncWorker", "rideFinishEmail failed with code ${res.code()} for firm $firmIdStr")
                     }
                 } catch (e: Exception) {
                     e.printStackTrace()
