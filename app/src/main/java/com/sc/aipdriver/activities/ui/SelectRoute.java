@@ -98,10 +98,15 @@ public class SelectRoute extends AppCompatActivity implements OnClickRoute {
             getRoute();
         }
 
+        ImageView ivBack = findViewById(R.id.iv_back);
+        if (ivBack != null) {
+            ivBack.setOnClickListener(v -> finish());
+        }
+
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                // Do nothing → back button disabled
+                finish();
             }
         });
     }
@@ -213,12 +218,13 @@ public class SelectRoute extends AppCompatActivity implements OnClickRoute {
         call.enqueue(new Callback<BaseResponse<List<PriorityFarmData>>>() {
             @Override
             public void onResponse(Call<BaseResponse<List<PriorityFarmData>>> call, Response<BaseResponse<List<PriorityFarmData>>> response) {
-                if (response.code() == 200) {
+                if (response.code() == 200 && response.body() != null && response.body().getData() != null && !response.body().getData().isEmpty()) {
                     //  start.setVisibility(View.VISIBLE);
-                   existingDate =  response.body().getData().get(0).getOrderDate();
-                    Log.d("SelectedDate__","existingDate  when no farms is "+existingDate);
+                    Calendar calendar = Calendar.getInstance();
+                    String todayDate = new SimpleDateFormat("MM/dd/yyyy", Locale.US).format(calendar.getTime());
+                    Log.d("SelectedDate__", "Today date for DatePicker is " + todayDate);
                     DatePickerFullScreenDialog dialog =
-                            DatePickerFullScreenDialog.newInstance(existingDate,route);
+                            DatePickerFullScreenDialog.newInstance(todayDate, route);
                     dialog.setListener(date -> {
 
                         Log.d("SelectedDate__","selected date from cal when farms available is :"+date);

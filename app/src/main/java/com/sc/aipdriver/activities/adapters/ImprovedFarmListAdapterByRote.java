@@ -87,6 +87,7 @@ public class ImprovedFarmListAdapterByRote extends RecyclerView.Adapter<Improved
         holder.loadDetail.setText("");
 
         // 🔥 RESET (VERY IMPORTANT)
+        holder.llRoot.setAlpha(1f);
         holder.btnStartRide.setVisibility(GONE);
         holder.btnPauseRide.setVisibility(GONE);
         holder.btnCompleteRide.setVisibility(GONE);
@@ -95,16 +96,14 @@ public class ImprovedFarmListAdapterByRote extends RecyclerView.Adapter<Improved
         holder.btnPauseRide.setEnabled(true);
         holder.btnCompleteRide.setEnabled(true);
         holder.btnStartRide.setAlpha(1f);
+        holder.btnPauseRide.setAlpha(1f);
+        holder.btnCompleteRide.setAlpha(1f);
 
         // =========================
         // ✅ STATE LOGIC
         // =========================
-// ✅ COMPLETED
-        // =========================
-// ✅ STATE LOGIC (FIXED)
-// =========================
 
-// ✅ COMPLETED
+        // ✅ COMPLETED
         if (farmData.getIsCompleted() == 1) {
 
             holder.btnStartRide.setVisibility(GONE);
@@ -125,7 +124,7 @@ public class ImprovedFarmListAdapterByRote extends RecyclerView.Adapter<Improved
                 holder.tvPhotopending.setVisibility(GONE);
             }
 
-// ✅ ACTIVE RIDE (MOST IMPORTANT)
+        // ✅ ACTIVE RIDE (MOST IMPORTANT)
         }
         else if (farmData.getIsActiveRide() != null && farmData.getIsActiveRide() == 1) {
 
@@ -139,16 +138,16 @@ public class ImprovedFarmListAdapterByRote extends RecyclerView.Adapter<Improved
             else {
                 holder.ivMaps.setVisibility(VISIBLE);
                 holder.btnPauseRide.setText("Pause");
-                holder.ivMaps.setVisibility(VISIBLE);
             }
             holder.btnCompleteRide.setVisibility(VISIBLE);
             holder.btnCompleteRide.setText("Complete");
             holder.llRoot.setBackgroundColor(ContextCompat.getColor(activity, android.R.color.white));
+            holder.llRoot.setAlpha(1f);
             holder.tvPhotopending.setVisibility(GONE);
 
             holder.ivMaps.setOnClickListener(v -> onClickImprovedFarm.onMapClick(farmData, routeName));
 
-// ✅ NOT STARTED
+        // ✅ NOT STARTED
         }
         else {
 
@@ -249,8 +248,8 @@ holder.btnCompleteRide.setVisibility(VISIBLE);
         });
 
         holder.btnPauseRide.setOnClickListener(v -> {
-            if (onItemClick != null) {
-                if (holder.btnPauseRide.getText().toString().equals("Pause")) {
+            if (onClickImprovedFarm != null) {
+                if (holder.btnPauseRide.getText().toString().equalsIgnoreCase("Pause")) {
                     onClickImprovedFarm.onPauseRide(farmData, routeName);
                 } else {
                     onClickImprovedFarm.onResumeRide(farmData, routeName);
@@ -260,7 +259,7 @@ holder.btnCompleteRide.setVisibility(VISIBLE);
 
         holder.btnCompleteRide.setOnClickListener(v -> {
             if (farmData.getIsCompleted() != 1) {
-                if (onItemClick != null) {
+                if (onClickImprovedFarm != null) {
                     onClickImprovedFarm.onCompleteRide(farmData, routeName);
                 }
             }

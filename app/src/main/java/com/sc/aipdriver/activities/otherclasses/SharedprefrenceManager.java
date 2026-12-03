@@ -74,8 +74,12 @@ public class SharedprefrenceManager {
     private SharedPreferences sharedPreferences;
 
     public SharedprefrenceManager(Context mContext) {
-        this.mContext = mContext;
-        this.sharedPreferences = this.mContext.getSharedPreferences(PREF_KEY, 0);
+        if (mContext != null) {
+            this.mContext = mContext.getApplicationContext() != null ? mContext.getApplicationContext() : mContext;
+            this.sharedPreferences = this.mContext.getSharedPreferences(PREF_KEY, 0);
+        } else {
+            android.util.Log.e("SharedprefrenceManager", "SharedprefrenceManager initialized with null Context");
+        }
     }
 
     public Boolean getAnotherLoggedIn() {

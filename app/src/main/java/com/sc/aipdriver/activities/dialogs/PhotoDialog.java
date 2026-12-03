@@ -6,6 +6,7 @@ import static com.sc.aipdriver.activities.ui.FarmListRoute.formatToMMDDYYYY;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -117,8 +118,34 @@ public class PhotoDialog extends BottomSheetDialogFragment {
     private Uri currentPhotoUri;
     private String currentPhotoPath;
 
+    private Activity getValidActivity() {
+        if (activity != null) return activity;
+        if (getActivity() != null) return getActivity();
+        return null;
+    }
+
+    private Context getValidContext() {
+        Context ctx = getContext();
+        if (ctx != null) return ctx;
+        Activity act = getValidActivity();
+        if (act != null) return act;
+        return null;
+    }
+
+    @Override
+    public void onAttach(@NonNull Context context) {
+        super.onAttach(context);
+        if (context instanceof Activity) {
+            this.activity = (Activity) context;
+        } else if (getActivity() != null) {
+            this.activity = getActivity();
+        }
+    }
+
     public PhotoDialog instance(Activity activity, String farmid, String rideId, String routeId, String parentId, OnMailDone onMailDone, String farmName, String orderDate) {
-        this.activity = activity;
+        if (activity != null) {
+            this.activity = activity;
+        }
         this.farmid = farmid;
         this.fId = farmid;
         this.rideId = rideId;
@@ -127,11 +154,22 @@ public class PhotoDialog extends BottomSheetDialogFragment {
         this.onMailDone = onMailDone;
         this.farmName = farmName;
         this.orderDate = orderDate;
-        showLoading = new ShowLoading(activity);
-        apiService = ApiClient.getClient(activity).create(ApiInterface.class);
-        apiService2 = ApiClient.getHttp1Client(activity).create(ApiInterface.class);
-        if (sharedprefrenceManager == null) {
-            sharedprefrenceManager = new SharedprefrenceManager(activity);
+        
+        Context ctx = getValidContext();
+        Activity act = getValidActivity();
+        if (act != null && showLoading == null) {
+            showLoading = new ShowLoading(act);
+        }
+        if (ctx != null) {
+            if (apiService == null) {
+                apiService = ApiClient.getClient(ctx).create(ApiInterface.class);
+            }
+            if (apiService2 == null) {
+                apiService2 = ApiClient.getHttp1Client(ctx).create(ApiInterface.class);
+            }
+            if (sharedprefrenceManager == null) {
+                sharedprefrenceManager = new SharedprefrenceManager(ctx);
+            }
         }
         return this;
     }
@@ -154,10 +192,26 @@ public class PhotoDialog extends BottomSheetDialogFragment {
     @Override
     public void setupDialog(Dialog dialog, int style) {
         super.setupDialog(dialog, style);
-        View contentView = View.inflate(getContext(), R.layout.photo_dialog, null);
+        Context ctx = getValidContext();
+        Activity act = getValidActivity();
+        if (ctx == null) {
+            ctx = requireContext();
+        }
+
+        View contentView = View.inflate(ctx, R.layout.photo_dialog, null);
         dialog.setContentView(contentView);
-        if (sharedprefrenceManager == null) {
-            sharedprefrenceManager = new SharedprefrenceManager(activity);
+
+        if (sharedprefrenceManager == null && ctx != null) {
+            sharedprefrenceManager = new SharedprefrenceManager(ctx);
+        }
+        if (showLoading == null && act != null) {
+            showLoading = new ShowLoading(act);
+        }
+        if (apiService == null && ctx != null) {
+            apiService = ApiClient.getClient(ctx).create(ApiInterface.class);
+        }
+        if (apiService2 == null && ctx != null) {
+            apiService2 = ApiClient.getHttp1Client(ctx).create(ApiInterface.class);
         }
         submit = contentView.findViewById(R.id.submit);
         tvTitle = contentView.findViewById(R.id.title_load);
@@ -282,21 +336,23 @@ public class PhotoDialog extends BottomSheetDialogFragment {
     private File createImageFile() throws IOException {
         String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
         String imageFileName = "JPEG_" + timeStamp + "_";
-        File storageDir = getActivity().getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+        Context ctx = getValidContext();
+        File storageDir = ctx != null ? ctx.getExternalFilesDir(Environment.DIRECTORY_PICTURES) : null;
         return File.createTempFile(imageFileName, ".jpg", storageDir);
     }
 
     private void openCamera() {
-
         File photoFile = null;
         try {
             photoFile = createImageFile();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+        Context ctx = getValidContext();
+        if (ctx == null) return;
         Uri photoUri = FileProvider.getUriForFile(
-                activity,
-                activity.getPackageName() + ".fileprovider",
+                ctx,
+                ctx.getPackageName() + ".fileprovider",
                 photoFile
         );
 

@@ -22,6 +22,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 
@@ -37,10 +38,16 @@ import com.sc.aipdriver.activities.fragments.PermissionFragment;
 import com.sc.aipdriver.activities.fragments.SelectCar;
 import com.sc.aipdriver.activities.interfaces.ApiClient;
 import com.sc.aipdriver.activities.interfaces.ApiInterface;
+import com.sc.aipdriver.activities.models.GetPendingTransferResponse;
+import com.sc.aipdriver.activities.models.PendingTransferItem;
 import com.sc.aipdriver.activities.otherclasses.Global;
 import com.sc.aipdriver.activities.otherclasses.PreferenceUtils;
 import com.sc.aipdriver.activities.otherclasses.SharedprefrenceManager;
 import com.squareup.picasso.Picasso;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 
 import java.io.File;
@@ -196,8 +203,7 @@ public class StartActivity extends AppCompatActivity implements PermissionFragme
                         if (valid()) {
                             sharedprefrenceManager.setStartOdoMeter(begningcarodometertext);
                             sharedprefrenceManager.setBegningOil(begningoiltext);
-                            // Toast.makeText(StartActivity.this, begningcarodometertext, Toast.LENGTH_SHORT).show();
-//                    showLoading.show();
+                            Log.d("FLOW_TRACKER", "[StartActivity] NEXT Clicked (Old Flow) -> Opening SelectRoute");
                             Intent intent = new Intent(StartActivity.this, SelectRoute.class);
                             intent.putExtra("StatusID", "1");
                             startActivity(intent);
@@ -211,6 +217,97 @@ public class StartActivity extends AppCompatActivity implements PermissionFragme
 
             }
         });
+
+        Button btnPendingTransfer = findViewById(R.id.btnPendingTransfer);
+        if (btnPendingTransfer != null) {
+            btnPendingTransfer.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (!IsInternetAvailableKt.isInternetAvailable(StartActivity.this)) {
+                        checkInternet();
+                    } else {
+                        btnPendingTransfer.setEnabled(false);
+                        if (checkImages()) {
+                            Toast.makeText(StartActivity.this, "Please upload all the photos", Toast.LENGTH_SHORT).show();
+                            btnPendingTransfer.setEnabled(true);
+                        } else {
+                            if (valid()) {
+                                sharedprefrenceManager.setStartOdoMeter(begningcarodometertext);
+                                sharedprefrenceManager.setBegningOil(begningoiltext);
+                                Log.d("FLOW_TRACKER", "[StartActivity] PENDING TRANSFERS Clicked (New Flow) -> Opening PendingTransferActivity");
+                                Intent intent = new Intent(StartActivity.this, PendingTransferActivity.class);
+                                intent.putExtra("StatusID", "1");
+                                intent.putExtra("begningcarodometertext", begningcarodometertext);
+                                intent.putExtra("begningoiltext", begningoiltext);
+                                intent.putExtra("driverId", sharedprefrenceManager.getDriverID());
+                                intent.putExtra("orgId", sharedprefrenceManager.getOrgID());
+                                startActivity(intent);
+                            }
+                            btnPendingTransfer.setEnabled(true);
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Button btnPendingTransfer = findViewById(R.id.btnPendingTransfer);
+        if (btnPendingTransfer != null) {
+            checkPendingTransfers(btnPendingTransfer);
+        }
+    }
+
+    private void checkPendingTransfers(Button btnPendingTransfer) {
+        if (btnPendingTransfer == null) return;
+        View btnNext = findViewById(R.id.start);
+
+        if (!IsInternetAvailableKt.isInternetAvailable(this)) {
+            btnPendingTransfer.setVisibility(View.GONE);
+            if (btnNext != null) btnNext.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        String driverId = sharedprefrenceManager.getDriverID();
+        if (driverId == null || driverId.isEmpty()) driverId = "0";
+
+        String currentDate = new SimpleDateFormat("MM/dd/yyyy", Locale.US).format(new Date());
+        String token = sharedprefrenceManager.getToken();
+
+        apiService.getPendingTransferRequests(driverId, currentDate, token)
+                .enqueue(new Callback<GetPendingTransferResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<GetPendingTransferResponse> call,
+                                           @NonNull Response<GetPendingTransferResponse> response) {
+                        if (response.isSuccessful() && response.body() != null
+                                && response.body().getData() != null
+                                && response.body().getData().getData() != null) {
+
+                            List<PendingTransferItem> items = response.body().getData().getData();
+                            if (items != null && !items.isEmpty()) {
+                                Log.d("StartActivity", "Found " + items.size() + " pending transfers. Showing PENDING TRANSFERS, hiding NEXT.");
+                                btnPendingTransfer.setVisibility(View.VISIBLE);
+                                if (btnNext != null) btnNext.setVisibility(View.GONE);
+                            } else {
+                                Log.d("StartActivity", "No pending transfers found. Hiding PENDING TRANSFERS, showing NEXT.");
+                                btnPendingTransfer.setVisibility(View.GONE);
+                                if (btnNext != null) btnNext.setVisibility(View.VISIBLE);
+                            }
+                        } else {
+                            btnPendingTransfer.setVisibility(View.GONE);
+                            if (btnNext != null) btnNext.setVisibility(View.VISIBLE);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<GetPendingTransferResponse> call, @NonNull Throwable t) {
+                        Log.e("StartActivity", "Failed to check pending transfers: " + t.getMessage());
+                        btnPendingTransfer.setVisibility(View.GONE);
+                        if (btnNext != null) btnNext.setVisibility(View.VISIBLE);
+                    }
+                });
     }
 
     private void checkInternet() {

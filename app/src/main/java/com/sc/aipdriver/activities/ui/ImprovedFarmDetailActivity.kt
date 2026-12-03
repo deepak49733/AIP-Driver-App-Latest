@@ -291,6 +291,12 @@ class ImprovedFarmDetailActivity : AppCompatActivity(), OnClickSubmit, FarmDetai
                 sharedprefrenceManager!!.improvedDate,
                 1 // Completed
             )
+            val farmp = db.priorityFarmDao().getFarmByIdAndDate(farmId.toInt(), sharedprefrenceManager!!.improvedDate)
+            if (farmp != null) {
+                farmp.isLoaded = 1
+                farmp.isCompleted = 1
+                db.priorityFarmDao().updateFarm(farmp)
+            }
 
             runOnUiThread {
                 Toast.makeText(this, "Saved offline. Ride finished locally.", Toast.LENGTH_SHORT).show()

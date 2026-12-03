@@ -158,6 +158,7 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
     private var receiptListDialog: Dialog? = null
     var receiptAdapter: ReceiptAdapter? = null
     var btnFinishRide: Button? = null
+    var btnTransferRide: Button? = null
     var alReceipts: java.util.ArrayList<ReceiptResponse?> = java.util.ArrayList<ReceiptResponse?>()
     private val SkyLabLatitude = 28.440766
     private val SkyLabLongitude = 77.070499
@@ -223,6 +224,7 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         startDataSend = StartDataSend()
         sharedprefrenceManager = SharedprefrenceManager(this)
         routeid = sharedprefrenceManager!!.routeId
+        Log.d("FLOW_TRACKER", "[ImprovedFarmList] Opened. ParentId=${sharedprefrenceManager!!.parentId}, RideId=${sharedprefrenceManager!!.rideId}, RouteId=${sharedprefrenceManager!!.routeId}, OrderDate=${sharedprefrenceManager!!.date}")
         val switchCompat = findViewById<SwitchCompat?>(R.id.switchOfflineMode)
         switchCompat.setVisibility(GONE)
         switchCompat.setOnCheckedChangeListener(CompoundButton.OnCheckedChangeListener { buttonView: CompoundButton?, isChecked: Boolean ->
@@ -236,6 +238,15 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         btnAddReceipt = findViewById(R.id.btn_add_receipt)
         btnViewReceipt = findViewById(R.id.btn_view_receipt)
         btnFinishRide = findViewById(R.id.endRoute)
+        btnTransferRide = findViewById(R.id.btn_transfer_ride)
+        btnTransferRide?.setOnClickListener {
+            val intent = Intent(this@ImprovedFarmList, TransferRideActivity::class.java)
+            intent.putExtra("routeId", routeid)
+            intent.putExtra("orderDate", orderDate)
+            intent.putExtra("driverId", sharedprefrenceManager?.driverID)
+            intent.putExtra("orgId", sharedprefrenceManager?.orgID)
+            startActivity(intent)
+        }
         clLargeImage = findViewById(R.id.cl_largeImage)
         ivLargeView = findViewById(R.id.iv_largeview)
         ivRefresh = findViewById(R.id.refresh)
@@ -568,11 +579,20 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                                 }
                             }
 
-                            if (parentIdd == 0 && rideIdd == 0 && farmlist.isEmpty()) {
+                            val currentParentId = sharedprefrenceManager!!.parentId
+                            val currentRideId = sharedprefrenceManager!!.rideId
+                            val hasValidParentOrRide = (!currentParentId.isNullOrEmpty() && currentParentId != "0" && currentParentId != "null") || 
+                                                       (!currentRideId.isNullOrEmpty() && currentRideId != "0" && currentRideId != "null")
+
+                            if (parentIdd == 0 && rideIdd == 0 && farmlist.isEmpty() && !hasValidParentOrRide) {
                                 sharedprefrenceManager!!.clearRideState()
+                                Log.d("FLOW_TRACKER", "[ImprovedFarmList] No active ride found -> Redirecting to SelectCar")
                                 Toast.makeText(this@ImprovedFarmList, "No active ride found. Redirecting...", Toast.LENGTH_SHORT).show()
                                 startActivity(Intent(this@ImprovedFarmList, SelectCar::class.java))
                                 finish()
+                            } else if (hasValidParentOrRide && farmlist.isEmpty()) {
+                                Log.d("FLOW_TRACKER", "[ImprovedFarmList] Has active ParentId/RideId ($currentParentId / $currentRideId). Re-fetching farms...")
+                                getAllFarms()
                             }
                         }
                     } else {
@@ -752,6 +772,42 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                     if (response.isSuccessful) {
                         Log.d("Offline__", "API success")
                         sendLog("End")
+
+                        Thread {
+                            try {
+                                val db = AppDatabase.getDatabase(this@ImprovedFarmList)
+                                val farmIdInt = rideFinishRequest.firmId?.toIntOrNull() ?: 0
+                                val formattedDate = FarmListRoute.formatToMMDDYYYY(sharedprefrenceManager?.date)
+                                val bagsInt = rideFinishRequest.bagsDelivered?.toIntOrNull() ?: 0
+                                val tempDouble = rideFinishRequest.temperature?.toDoubleOrNull() ?: 0.0
+
+                                if (farmIdInt > 0) {
+                                    db.improvedPriorityFarmDao().updateImprovedFarmTempBags(
+                                        farmIdInt,
+                                        formattedDate,
+                                        bagsInt,
+                                        tempDouble,
+                                        1,
+                                        1,
+                                        1
+                                    )
+                                    db.improvedPriorityFarmDao().updateImprovedFarmStatus(farmIdInt, formattedDate, 1)
+
+                                    val farmp = db.priorityFarmDao().getFarmByIdAndDate(farmIdInt, formattedDate)
+                                    if (farmp != null) {
+                                        farmp.isLoaded = 1
+                                        farmp.isCompleted = 1
+                                        db.priorityFarmDao().updateFarm(farmp)
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                Log.e("DB_ERROR", e.message ?: "DB update failed")
+                            }
+
+                            runOnUiThread {
+                                loadFromDB(false)
+                            }
+                        }.start()
                     } else {
                         try {
                             val loginError = gson?.fromJson(
@@ -1457,7 +1513,7 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
             queueFinishMailSync(request, farmId, force)
             return
         }
-        
+
         if (!isInternetAvailable(this)) return
 
         try {
@@ -1892,12 +1948,14 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                 if (isPause) {
                     sendLog("Pause")
                     isCounterCanceled = true
+                    improvedAdapter?.notifyDataSetChanged()
                     dialog.dismiss()
                 }
                 else {
                     sendLog("Start")
                     isPaused = false
                     isCounterCanceled = false
+                    improvedAdapter?.notifyDataSetChanged()
                     dialog.dismiss()
                 }
             }

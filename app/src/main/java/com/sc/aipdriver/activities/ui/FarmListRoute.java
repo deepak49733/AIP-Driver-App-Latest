@@ -1693,24 +1693,41 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
 
                         sortFarmsByPriority(farms);
 
-                        farmlist.clear();
-                        farmlist.addAll(farms);
-                        routeid = farms.get(0).getRouteID() + "";
-                        if (farmlist.size() > 0) {
-                            if (sharedprefrenceManager.isSyncMode()) {
-                                Executors.newSingleThreadExecutor().execute(() -> {
-                                    AppDatabase db = AppDatabase.Companion.getDatabase(FarmListRoute.this);
-                                    db.priorityFarmDao().clearFarms();
-                                    db.priorityFarmDao().insertAll(farms);
-                                });
+                        Executors.newSingleThreadExecutor().execute(() -> {
+                            AppDatabase db = AppDatabase.Companion.getDatabase(FarmListRoute.this);
+                            String rawDate = sharedprefrenceManager.getDate();
+                            String formattedDate = formatToMMDDYYYY(rawDate);
+
+                            for (PriorityFarmData farm : farms) {
+                                ImprovedPriorityFarmData impFarm = db.improvedPriorityFarmDao().getFarmByIdAndDate(farm.getId(), formattedDate);
+                                if (impFarm != null) {
+                                    if (impFarm.getIsCompleted() != null && impFarm.getIsCompleted() == 1) {
+                                        farm.setIsCompleted(1);
+                                    }
+                                    if (impFarm.getIsLoaded() != null && impFarm.getIsLoaded() == 1) {
+                                        farm.setIsLoaded(1);
+                                    }
+                                }
                             }
 
-                            tvDate.setText("Orders for " + farmlist.get(0).getOrderDate());
-                            farmListAdapterByRote.notifyDataSetChanged();
-                        }
+                            if (sharedprefrenceManager.isSyncMode()) {
+                                db.priorityFarmDao().clearFarms();
+                                db.priorityFarmDao().insertAll(farms);
+                            }
 
-                        System.err.println(" Farm List Route size  " + farmlist.size() + " ");
-                        Log.e("Farms", "" + farmlist.size());
+                            runOnUiThread(() -> {
+                                farmlist.clear();
+                                farmlist.addAll(farms);
+                                if (farmlist.size() > 0) {
+                                    routeid = farms.get(0).getRouteID() + "";
+                                    tvDate.setText("Orders for " + farmlist.get(0).getOrderDate());
+                                    farmListAdapterByRote.notifyDataSetChanged();
+                                }
+                            });
+                        });
+
+                        System.err.println(" Farm List Route size  " + farms.size() + " ");
+                        Log.e("Farms", "" + farms.size());
 
                         if (shouldUpdateRouteAfterRefresh) {
                             shouldUpdateRouteAfterRefresh = false;
@@ -1798,6 +1815,17 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
             String formattedDate = formatToMMDDYYYY(rawDate);
 
             List<PriorityFarmData> offlineFarms = db.priorityFarmDao().getFarmsByDate(formattedDate);
+            for (PriorityFarmData farm : offlineFarms) {
+                ImprovedPriorityFarmData impFarm = db.improvedPriorityFarmDao().getFarmByIdAndDate(farm.getId(), formattedDate);
+                if (impFarm != null) {
+                    if (impFarm.getIsCompleted() != null && impFarm.getIsCompleted() == 1) {
+                        farm.setIsCompleted(1);
+                    }
+                    if (impFarm.getIsLoaded() != null && impFarm.getIsLoaded() == 1) {
+                        farm.setIsLoaded(1);
+                    }
+                }
+            }
             sortFarmsByPriority(offlineFarms);
 
             runOnUiThread(() -> {

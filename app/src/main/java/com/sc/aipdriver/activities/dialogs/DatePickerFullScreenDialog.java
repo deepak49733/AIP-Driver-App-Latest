@@ -142,34 +142,32 @@ public class DatePickerFullScreenDialog extends DialogFragment {
                 cancelRide();
             }
         });
-        if (getArguments() != null) {
-            String dateStr = getArguments().getString(ARG_DATE);
-            String route = getArguments().getString(TITLE);
-      //      tvTitle.setText(route);
-            if (dateStr != null && !dateStr.isEmpty()) {
-                try {
-                    SimpleDateFormat sdf = new SimpleDateFormat(
-                            "MM/dd/yyyy",
-                            Locale.getDefault()
-                    );
+        String dateStr = getArguments() != null ? getArguments().getString(ARG_DATE) : null;
+        if (dateStr == null || dateStr.isEmpty()) {
+            dateStr = new SimpleDateFormat("MM/dd/yyyy", Locale.US).format(Calendar.getInstance().getTime());
+        }
+        try {
+            SimpleDateFormat sdf = new SimpleDateFormat(
+                    "MM/dd/yyyy",
+                    Locale.getDefault()
+            );
 
-                    Date date = sdf.parse(changeDateString(dateStr));
-                    Calendar calendar = Calendar.getInstance();
-                    calendar.setTime(date);
-
-                    datePicker.updateDate(
-                            calendar.get(Calendar.YEAR),
-                            calendar.get(Calendar.MONTH),
-                            calendar.get(Calendar.DAY_OF_MONTH)
-                    );
-                    selectedDate = dateStr;
-                    tvDateFor.setText(dateStr);
-
-                } catch (ParseException e) {
-                    e.printStackTrace();
-                }
+            Date date = sdf.parse(changeDateString(dateStr));
+            Calendar calendar = Calendar.getInstance();
+            if (date != null) {
+                calendar.setTime(date);
             }
 
+            datePicker.updateDate(
+                    calendar.get(Calendar.YEAR),
+                    calendar.get(Calendar.MONTH),
+                    calendar.get(Calendar.DAY_OF_MONTH)
+            );
+            selectedDate = dateStr;
+            tvDateFor.setText(dateStr);
+
+        } catch (ParseException e) {
+            e.printStackTrace();
         }
 
 //        btnCancel = view.findViewById(R.id.btnCancel);

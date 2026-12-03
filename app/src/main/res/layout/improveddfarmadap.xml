@@ -69,37 +69,37 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal">
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnStartRide"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:backgroundTint="@color/green"
+                android:background="@color/green"
                 android:text="Start"
                 android:visibility="gone"
                 android:textAllCaps="false"
                 android:textColor="@color/white" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnPauseRide"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:backgroundTint="@color/orange"
+                android:background="@color/orange"
                 android:text="Pause"
                 android:visibility="gone"
                 android:textAllCaps="false"
                 android:textColor="@color/white" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnCompleteRide"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:visibility="gone"
-                android:backgroundTint="@color/green"
+                android:background="@color/green"
                 android:text="Complete"
                 android:textAllCaps="false"
                 android:textColor="@color/white" />

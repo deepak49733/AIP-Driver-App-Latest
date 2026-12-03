@@ -27,6 +27,15 @@ import com.sc.aipdriver.activities.models.RouteListData;
 import com.sc.aipdriver.activities.models.RouteLog;
 import com.sc.aipdriver.activities.models.StartDataSend;
 import com.sc.aipdriver.activities.models.TempBags;
+import com.sc.aipdriver.activities.models.DriverTransferResponse;
+import com.sc.aipdriver.activities.models.GetPendingTransferResponse;
+import com.sc.aipdriver.activities.models.InitiateOrderTransferRequest;
+import com.sc.aipdriver.activities.models.InitiateOrderTransferResponse;
+import com.sc.aipdriver.activities.models.UndeliveredFarmsResponse;
+import com.sc.aipdriver.activities.models.UpdateOrderTransferStatusRequest;
+import com.sc.aipdriver.activities.models.UpdateOrderTransferStatusResponse;
+import com.sc.aipdriver.activities.models.UpdateTransferLocationRequest;
+import com.sc.aipdriver.activities.models.UpdateTransferLocationResponse;
 import com.sc.aipdriver.activities.models.UpdateFarmData;
 import com.sc.aipdriver.activities.models.VehicleListData;
 
@@ -260,6 +269,60 @@ public interface ApiInterface {
     @POST("/api/RouteDriverSchedule")
     Call<RouteDriverScheduleResponse> getRouteDriverSchedule(
             @Body RouteDriverScheduleRequest request,
+            @Header("Token") String token
+    );
+
+    @GET("/api/GetDriversForTransfer")
+    Call<DriverTransferResponse> getDriversForTransfer(
+            @Query("driverId") String driverId,
+            @Query("OrgId") String orgId,
+            @Header("Token") String token
+    );
+
+    @GET("/api/GetUndeliveredFarms")
+    Call<UndeliveredFarmsResponse> getUndeliveredFarms(
+            @Query("driverId") String driverId,
+            @Query("routeId") String routeId,
+            @Query("orderDate") String orderDate,
+            @Header("Token") String token
+    );
+
+    @POST("/api/InitiateOrderTransfer")
+    Call<InitiateOrderTransferResponse> initiateOrderTransfer(
+            @Body InitiateOrderTransferRequest request,
+            @Header("Token") String token
+    );
+
+    @POST("/api/UpdateTransferLocation")
+    Call<UpdateTransferLocationResponse> updateTransferLocation(
+            @Body UpdateTransferLocationRequest request,
+            @Header("Token") String token
+    );
+
+    @GET("/api/GetPendingTransferRequests")
+    Call<GetPendingTransferResponse> getPendingTransferRequests(
+            @Query("driverId") String driverId,
+            @Query("orderDate") String orderDate,
+            @Header("Token") String token
+    );
+
+    @POST("/api/AcceptTransfer")
+    Call<CommonError> acceptTransfer(
+            @Query("transferId") Integer transferId,
+            @Query("driverId") String driverId,
+            @Header("Token") String token
+    );
+
+    @POST("/api/CancelTransfer")
+    Call<CommonError> cancelTransfer(
+            @Query("transferId") Integer transferId,
+            @Query("driverId") String driverId,
+            @Header("Token") String token
+    );
+
+    @POST("/api/UpdateOrderTransferStatus")
+    Call<UpdateOrderTransferStatusResponse> updateOrderTransferStatus(
+            @Body UpdateOrderTransferStatusRequest request,
             @Header("Token") String token
     );
 }
