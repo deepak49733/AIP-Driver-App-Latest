@@ -825,6 +825,8 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                                 Log.e("DB_ERROR", e.message ?: "DB update failed")
                             }
 
+                            actionn = 0
+
                             runOnUiThread {
                                 loadFromDB(false)
                             }
@@ -1450,12 +1452,8 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
     }
 
     override fun onPhotoUpload(isUpdate: Boolean, senddMail: Boolean) {
-        if (isInternetAvailable(this@ImprovedFarmList)) {
-            getFarmsByRoute()
-        } else {
-            loadFromDB(false)
-        }
         if (senddMail) {
+            FinishData("", "")
             val targetFarmId = if (farmIdd != 0) farmIdd.toString() else sharedprefrenceManager?.fid ?: ""
             if (targetFarmId.isNotEmpty() && targetFarmId != "0") {
                 FinishDataMail(
@@ -1465,6 +1463,11 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                     true // Force send after photo upload
                 )
             }
+        }
+        if (isInternetAvailable(this@ImprovedFarmList)) {
+            getFarmsByRoute()
+        } else {
+            loadFromDB(false)
         }
     }
     @JvmOverloads
