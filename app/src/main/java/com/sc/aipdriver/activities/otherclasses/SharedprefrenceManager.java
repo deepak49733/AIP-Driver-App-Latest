@@ -525,10 +525,28 @@ public class SharedprefrenceManager {
 
     public void clearRideState() {
         clearLastActiveActivity();
+        clearMailSentFlags();
         setParentId(0);
         setRideId(0);
         setFID("0");
         setRideStatus("End");
+    }
+
+    public void clearMailSentFlags() {
+        SharedPreferences.Editor editor = sharedPreferences.edit();
+        for (String key : sharedPreferences.getAll().keySet()) {
+            if (key != null && key.startsWith("mail_")) {
+                editor.remove(key);
+            }
+        }
+        editor.apply();
+        Log.d("DEBUG_EMAIL", "Cleared all mail_ sent flags from SharedPreferences.");
+    }
+
+    public void clearMailSentFlag(String mailType, String routeId, String farmId, String date) {
+        String key = "mail_" + mailType + "_" + routeId + "_" + farmId + "_" + date;
+        sharedPreferences.edit().remove(key).apply();
+        Log.d("DEBUG_EMAIL", "Cleared MailSent flag for key: " + key);
     }
 
     public void setNeedRouteRefresh(boolean refresh) {

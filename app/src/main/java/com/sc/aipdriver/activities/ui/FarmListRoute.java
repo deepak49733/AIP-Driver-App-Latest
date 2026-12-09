@@ -2315,6 +2315,8 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
 
     public void FinishDataMail(String farmId, String routeId, String rideId) {
         try {
+            String targetFarm = (farmId != null && !farmId.isEmpty() && !farmId.equals("0")) ? farmId : (farmIdd != 0 ? String.valueOf(farmIdd) : sharedprefrenceManager.getFID());
+
             String pId = (parentIdd != 0) ? String.valueOf(parentIdd) : sharedprefrenceManager.getParentId();
             if (pId == null || pId.isEmpty() || pId.equals("0")) {
                 pId = sharedprefrenceManager.getParentId();
@@ -2325,7 +2327,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
 
             JsonObject request = new JsonObject();
             request.addProperty("ParentId", pId != null ? pId : "");
-            request.addProperty("FIRMID", farmId != null ? farmId : "");
+            request.addProperty("FIRMID", targetFarm != null ? targetFarm : "");
             request.addProperty("rideId", rId != null ? rId : "");
             request.addProperty("RouteId", rRouteId != null ? rRouteId : "");
 

@@ -1521,6 +1521,11 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
     private fun sendActualMail(farmId: String, routeId: String?, rideId: String?, emailKey: String, force: Boolean = false) {
         Log.d("Sendingmail__", "Sending mail for $emailKey")
 
+        var targetFarm = farmId
+        if (targetFarm.isNullOrEmpty() || targetFarm == "0") {
+            targetFarm = if (farmIdd != 0) farmIdd.toString() else sharedprefrenceManager?.fid ?: ""
+        }
+
         var finalRideId = rideId
         if (finalRideId.isNullOrEmpty() || finalRideId == "0") {
             val prefRideId = sharedprefrenceManager?.rideId
@@ -1544,7 +1549,7 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
 
         val request = JsonObject().apply {
             addProperty("ParentId", pId ?: "")
-            addProperty("FIRMID", farmId ?: "")
+            addProperty("FIRMID", targetFarm ?: "")
             addProperty("rideId", finalRideId ?: "")
             addProperty("RouteId", rRouteId ?: "")
         }
