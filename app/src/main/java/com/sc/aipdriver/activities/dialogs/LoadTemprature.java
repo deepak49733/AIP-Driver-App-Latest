@@ -135,6 +135,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
     boolean bagsTemp = false;
     boolean isFromMap = false;
     boolean isNew = false;
+    private boolean isUploadingPhotos = false;
     String routeId = "";
     ArrayList<TempBags> tempBagsArrayList;
     boolean checkExisting = false;
@@ -541,6 +542,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                   if (checkExisting) {
                                                       if (tvSkip.getVisibility() == VISIBLE) {
                                                           if (imgPath1.length() > 2 || imgPath2.length() > 2 || imgPath3.length() > 2 || imgPath4.length() > 2) {
+                                                              isUploadingPhotos = true;
                                                               shouldWait = true;
                                                               uploadPhotos();
                                                           } else {
@@ -548,7 +550,11 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                               submit.setEnabled(true);
                                                               return;
                                                           }
+                                                      } else {
+                                                          isUploadingPhotos = false;
                                                       }
+                                                  } else {
+                                                      isUploadingPhotos = false;
                                                   }
                                                   dismiss();
 
@@ -638,7 +644,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
 
                                                       if (sharedprefrenceManager.isSyncMode()) {
                                                           showLoading.dismiss();
-                                                          if (tvSkip.getVisibility() == VISIBLE) {
+                                                          if (isUploadingPhotos) {
                                                               onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
                                                           } else {
                                                               onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
@@ -660,7 +666,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                   if (response.code() == 200) {
                                                                       bagsTemp = true;
                                                                       success("Success", response.body().getData(), () -> {
-                                                                          if (tvSkip.getVisibility() == VISIBLE) {
+                                                                          if (isUploadingPhotos) {
                                                                               // ✅ If photos are pending, don't trigger email here.
                                                                               // Let onPhotoUpload handle it to prevent duplicates.
                                                                               onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
@@ -672,7 +678,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                       try {
                                                                           CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
                                                                           Toast.makeText(activity, loginError.getMessage(), Toast.LENGTH_LONG).show();
-                                                                          if (tvSkip.getVisibility() == VISIBLE) {
+                                                                          if (isUploadingPhotos) {
                                                                               onClickSubmit.onClickSubmit(false, liRoutePlannerDetails, comments.getText().toString().trim(), false);
                                                                           } else {
                                                                               onClickSubmit.onClickSubmit(false, liRoutePlannerDetails, comments.getText().toString().trim(), false);
@@ -688,7 +694,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                   Log.e("FarmsFail", t.getMessage());
                                                                   Toast.makeText(activity, "No internet connection. Please check your connection and retry.", Toast.LENGTH_LONG).show();
 
-                                                                  if (tvSkip.getVisibility() == VISIBLE) {
+                                                                  if (isUploadingPhotos) {
                                                                       onClickSubmit.onClickSubmit(false, liRoutePlannerDetails, comments.getText().toString().trim(), false);
                                                                   } else {
                                                                       onClickSubmit.onClickSubmit(false, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
@@ -727,7 +733,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                               if (response.code() == 200) {
                                                                   showLoading.dismiss();
                                                                   success("Success", response.body().getData(), () -> {
-                                                                      if (tvSkip.getVisibility() == VISIBLE) {
+                                                                      if (isUploadingPhotos) {
                                                                           onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
 
                                                                       } else {
@@ -747,7 +753,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                               }
                                                               else
                                                                   try {
-                                                                      if (tvSkip.getVisibility() == VISIBLE) {
+                                                                      if (isUploadingPhotos) {
                                                                           // ✅ If photos are pending, don't trigger email here.
                                                                           onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
 
@@ -771,7 +777,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
 
 
                                                               if (sharedprefrenceManager.isSyncMode()) {
-                                                                  if (tvSkip.getVisibility() == VISIBLE) {
+                                                                  if (isUploadingPhotos) {
                                                                       // ✅ If photos are pending, don't trigger email here. 
                                                                       // Let onPhotoUpload handle it to prevent duplicates.
                                                                       onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
@@ -1106,7 +1112,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                 SyncScheduler.INSTANCE.runImmediateSync(activity);
 
                 activity.runOnUiThread(() -> {
-                    if (tvSkip.getVisibility() == VISIBLE) {
+                    if (isUploadingPhotos) {
                         onClickSubmit.onPhotoUpload(false, true);
                     } else {
                         onClickSubmit.onPhotoUpload(true, false);
@@ -1121,7 +1127,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                 public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
                     if (response.code() == 200) {
                         updateFarmPhotoState(() -> {
-                            if (tvSkip.getVisibility() == VISIBLE) {
+                            if (isUploadingPhotos) {
                                 onClickSubmit.onPhotoUpload(false, true);
                             } else {
                                 onClickSubmit.onPhotoUpload(true, false);

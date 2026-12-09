@@ -509,6 +509,8 @@ public class PhotoDialog extends BottomSheetDialogFragment {
                                     updateFarmPhotoState(() -> {
                                         if (activity instanceof ImprovedFarmList) {
                                             ((ImprovedFarmList) activity).FinishDataMail(farmid, routeId, finalRideIdToUse, true);
+                                        } else if (activity instanceof com.sc.aipdriver.activities.ui.FarmListRoute) {
+                                            ((com.sc.aipdriver.activities.ui.FarmListRoute) activity).FinishDataMail(farmid, routeId, finalRideIdToUse);
                                         } else {
                                             FinishDataMail();
                                         }

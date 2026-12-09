@@ -316,6 +316,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
     private boolean isTransferMode = false;
     private Integer transferId = null;
     private String transferAction = null;
+    private final java.util.Map<String, Long> lastMailSentTimeMap = new java.util.concurrent.ConcurrentHashMap<>();
     List<Address> addresses1 = new ArrayList<>();
     ImageView ivBack;
     ImageView ivRefresh;
@@ -2326,6 +2327,17 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
 
             String rId = (rideId != null && !rideId.isEmpty() && !rideId.equals("0")) ? rideId : sharedprefrenceManager.getRideId();
             String rRouteId = (routeId != null && !routeId.isEmpty() && !routeId.equals("0")) ? routeId : routeid;
+
+            if (targetFarm != null && !targetFarm.isEmpty() && !targetFarm.equals("0")) {
+                String emailKey = targetFarm + "-" + (rId != null ? rId : "");
+                long currentTime = System.currentTimeMillis();
+                Long lastSent = lastMailSentTimeMap.get(emailKey);
+                if (lastSent != null && (currentTime - lastSent < 10000)) {
+                    Log.d("FarmListRoute", "FinishDataMail: Debounced duplicate email trigger for key: " + emailKey);
+                    return;
+                }
+                lastMailSentTimeMap.put(emailKey, currentTime);
+            }
 
             JsonObject request = new JsonObject();
             request.addProperty("ParentId", pId != null ? pId : "");
