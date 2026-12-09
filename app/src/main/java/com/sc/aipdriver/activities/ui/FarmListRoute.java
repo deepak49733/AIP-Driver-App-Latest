@@ -1080,6 +1080,22 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                                 }
                             }
 
+                            List<ImprovedPriorityFarmData> localFarms = db.improvedPriorityFarmDao().getAllImprovedFarms();
+                            java.util.Set<Integer> uploadedPhotoFarmIds = new java.util.HashSet<>();
+                            if (localFarms != null) {
+                                for (ImprovedPriorityFarmData lf : localFarms) {
+                                    if (lf.getIsPhotoUploaded() != null && lf.getIsPhotoUploaded() == 1) {
+                                        uploadedPhotoFarmIds.add(lf.getId());
+                                    }
+                                }
+                            }
+
+                            for (ImprovedPriorityFarmData farm : farms) {
+                                if (uploadedPhotoFarmIds.contains(farm.getId())) {
+                                    farm.setIsPhotoUploaded(1);
+                                }
+                            }
+
                             db.improvedPriorityFarmDao().clearImprovedFarms();
                             db.improvedPriorityFarmDao().insertImprovedFarms(farms);
                         });

@@ -240,6 +240,10 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         btnFinishRide = findViewById(R.id.endRoute)
         btnTransferRide = findViewById(R.id.btn_transfer_ride)
         btnTransferRide?.setOnClickListener {
+            if (!isInternetAvailable(this@ImprovedFarmList)) {
+                Toast.makeText(this@ImprovedFarmList, "No Internet Connection", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             val intent = Intent(this@ImprovedFarmList, TransferRideActivity::class.java)
             intent.putExtra("routeId", routeid)
             intent.putExtra("orderDate", orderDate)
@@ -803,6 +807,13 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                                     )
                                     db.improvedPriorityFarmDao().updateImprovedFarmStatus(farmIdInt, formattedDate, 1)
 
+                                    val localFarm = db.improvedPriorityFarmDao().getFarmById(farmIdInt)
+                                    if (localFarm != null) {
+                                        localFarm.isCompleted = 1
+                                        localFarm.isLoaded = 1
+                                        db.improvedPriorityFarmDao().updateImprovedFarm(localFarm)
+                                    }
+
                                     val farmp = db.priorityFarmDao().getFarmByIdAndDate(farmIdInt, formattedDate)
                                     if (farmp != null) {
                                         farmp.isLoaded = 1
@@ -924,7 +935,11 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
     }
 
     override fun onMailDone(value: Boolean?) {
-        loadFromDB(false)
+        if (isInternetAvailable(this@ImprovedFarmList)) {
+            getFarmsByRoute()
+        } else {
+            loadFromDB(false)
+        }
     }
     private fun getReceiptData() {
         Executors.newSingleThreadExecutor().execute {
@@ -1433,7 +1448,11 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
     }
 
     override fun onPhotoUpload(isUpdate: Boolean, senddMail: Boolean) {
-        loadFromDB(false)
+        if (isInternetAvailable(this@ImprovedFarmList)) {
+            getFarmsByRoute()
+        } else {
+            loadFromDB(false)
+        }
         if (senddMail) {
             val targetFarmId = if (farmIdd != 0) farmIdd.toString() else sharedprefrenceManager?.fid ?: ""
             if (targetFarmId.isNotEmpty() && targetFarmId != "0") {
@@ -2261,21 +2280,33 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                             }
                         }
 
-                        sortFarmsByPriority(farms)
-
-                        farmlist.clear()
-                        farmlist.addAll(farms)
-
-                        if (farms.isNotEmpty()) {
-                            sharedprefrenceManager!!.setDate(FarmListRoute.formatToMMDDYYYY(farms[0].orderDate))
-                        }
-
                         Executors.newSingleThreadExecutor().execute(Runnable {
                             val db = getDatabase(this@ImprovedFarmList)
+                            val localFarms = db.improvedPriorityFarmDao().allImprovedFarms
+                            val uploadedPhotoFarmIds = localFarms.filter { it.isPhotoUploaded == 1 }.map { it.id }.toSet()
+
+                            farms.forEach { farm ->
+                                if (uploadedPhotoFarmIds.contains(farm.id)) {
+                                    farm.isPhotoUploaded = 1
+                                }
+                            }
+
+                            runOnUiThread {
+                                sortFarmsByPriority(farms)
+
+                                farmlist.clear()
+                                farmlist.addAll(farms)
+
+                                if (farms.isNotEmpty()) {
+                                    sharedprefrenceManager!!.setDate(FarmListRoute.formatToMMDDYYYY(farms[0].orderDate))
+                                }
+
+                                improvedAdapter!!.notifyDataSetChanged()
+                            }
+
                             db.improvedPriorityFarmDao().clearImprovedFarms()
                             db.improvedPriorityFarmDao().insertImprovedFarms(farms)
                         })
-                        improvedAdapter!!.notifyDataSetChanged()
 
                         if (shouldUpdateRouteAfterRefresh) {
                             shouldUpdateRouteAfterRefresh = false

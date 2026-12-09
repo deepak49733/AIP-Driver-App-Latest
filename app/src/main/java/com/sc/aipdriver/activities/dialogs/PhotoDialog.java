@@ -546,11 +546,17 @@ public class PhotoDialog extends BottomSheetDialogFragment {
             int farmId = Integer.parseInt(fId);
 
             ImprovedPriorityFarmData farm = db.improvedPriorityFarmDao().getFarmByIdAndDate(farmId, date);
+            if (farm == null) {
+                farm = db.improvedPriorityFarmDao().getFarmById(farmId);
+            }
             if (farm != null) {
                 farm.setIsPhotoUploaded(1);
                 db.improvedPriorityFarmDao().updateImprovedFarm(farm);
             }
             PriorityFarmData farmp = db.priorityFarmDao().getFarmByIdAndDate(farmId, date);
+            if (farmp == null) {
+                farmp = db.priorityFarmDao().getFarmById(farmId);
+            }
             if (farmp != null) {
                 farmp.setIsPhotoUploaded(1);
                 db.priorityFarmDao().updateFarm(farmp);

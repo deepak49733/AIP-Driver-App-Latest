@@ -23,6 +23,7 @@ import android.location.Geocoder;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.sc.aipdriver.R;
+import com.sc.aipdriver.activities.IsInternetAvailableKt;
 import com.sc.aipdriver.activities.adapters.TransferFarmAdapter;
 import com.sc.aipdriver.activities.fragments.FinishDialog;
 import com.sc.aipdriver.activities.interfaces.ApiClient;
@@ -121,6 +122,10 @@ public class TransferRideActivity extends AppCompatActivity implements FinishDia
     }
 
     private void fetchDriversForTransfer() {
+        if (!IsInternetAvailableKt.isInternetAvailable(this)) {
+            Toast.makeText(this, "No Internet Connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
         Intent intent = getIntent();
         String driverId = (intent != null && intent.hasExtra("driverId") && intent.getStringExtra("driverId") != null && !intent.getStringExtra("driverId").isEmpty())
                 ? intent.getStringExtra("driverId") : sharedprefrenceManager.getDriverID();
@@ -206,6 +211,10 @@ public class TransferRideActivity extends AppCompatActivity implements FinishDia
     }
 
     private void fetchUndeliveredFarms() {
+        if (!IsInternetAvailableKt.isInternetAvailable(this)) {
+            Toast.makeText(this, "No Internet Connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
         Intent intent = getIntent();
         String driverId = (intent != null && intent.hasExtra("driverId") && intent.getStringExtra("driverId") != null && !intent.getStringExtra("driverId").isEmpty())
                 ? intent.getStringExtra("driverId") : sharedprefrenceManager.getDriverID();
@@ -253,6 +262,11 @@ public class TransferRideActivity extends AppCompatActivity implements FinishDia
     }
 
     private void handleTransferRide() {
+        if (!IsInternetAvailableKt.isInternetAvailable(this)) {
+            Toast.makeText(this, "No Internet Connection", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         if (selectedDriver == null || selectedDriver.getDriverId() == null || selectedDriver.getDriverId() <= 0) {
             Toast.makeText(this, "Please select a driver to transfer ride", Toast.LENGTH_SHORT).show();
             return;

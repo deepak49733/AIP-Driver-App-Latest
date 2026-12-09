@@ -905,6 +905,9 @@ public class LoadTemprature extends BottomSheetDialogFragment {
         }
 
         ImprovedPriorityFarmData farm = db.improvedPriorityFarmDao().getFarmByIdAndDate(Integer.parseInt(fId), formattedDate);
+        if (farm == null) {
+            farm = db.improvedPriorityFarmDao().getFarmById(Integer.parseInt(fId));
+        }
 
         if (farm != null) {
 
@@ -913,18 +916,71 @@ public class LoadTemprature extends BottomSheetDialogFragment {
             farm.setIsPhotoUploaded(1);
             // update using @Update
             db.improvedPriorityFarmDao().updateImprovedFarm(farm);
-            PriorityFarmData farmp = db.priorityFarmDao().getFarmByIdAndDate(Integer.parseInt(fId), formattedDate);
+        }
 
-            if (farmp != null) {
-                // modify fields
-                farmp.setIsPhotoUploaded(1);
-                farmp.setIsLoaded(1);
-                farmp.setIsCompleted(1);
-                // update using @Update
-                db.priorityFarmDao().updateFarm(farmp);
+        PriorityFarmData farmp = db.priorityFarmDao().getFarmByIdAndDate(Integer.parseInt(fId), formattedDate);
+        if (farmp == null) {
+            farmp = db.priorityFarmDao().getFarmById(Integer.parseInt(fId));
+        }
+
+        if (farmp != null) {
+            // modify fields
+            farmp.setIsPhotoUploaded(1);
+            farmp.setIsLoaded(1);
+            farmp.setIsCompleted(1);
+            // update using @Update
+            db.priorityFarmDao().updateFarm(farmp);
+        }
+    }
+
+    private void updateFarmPhotoState(Runnable onComplete) {
+        new Thread(() -> {
+            try {
+                Context ctx = activity != null ? activity : getContext();
+                if (ctx != null) {
+                    AppDatabase db = AppDatabase.Companion.getDatabase(ctx);
+                    String formattedDate = formatToMMDDYYYY(this.orderDate);
+                    if (formattedDate == null || formattedDate.isEmpty()) {
+                        formattedDate = formatToMMDDYYYY(sharedprefrenceManager.getDate());
+                    }
+
+                    int farmIdInt = Integer.parseInt(fId);
+                    ImprovedPriorityFarmData farm = db.improvedPriorityFarmDao().getFarmByIdAndDate(farmIdInt, formattedDate);
+                    if (farm == null) {
+                        farm = db.improvedPriorityFarmDao().getFarmById(farmIdInt);
+                    }
+
+                    if (farm != null) {
+                        farm.setIsLoaded(1);
+                        farm.setIsCompleted(1);
+                        farm.setIsPhotoUploaded(1);
+                        db.improvedPriorityFarmDao().updateImprovedFarm(farm);
+                    }
+
+                    PriorityFarmData farmp = db.priorityFarmDao().getFarmByIdAndDate(farmIdInt, formattedDate);
+                    if (farmp == null) {
+                        farmp = db.priorityFarmDao().getFarmById(farmIdInt);
+                    }
+
+                    if (farmp != null) {
+                        farmp.setIsPhotoUploaded(1);
+                        farmp.setIsLoaded(1);
+                        farmp.setIsCompleted(1);
+                        db.priorityFarmDao().updateFarm(farmp);
+                    }
+                }
+            } catch (Exception e) {
+                Log.e("LoadTemprature", "Error updating photo state in DB: " + e.getMessage());
             }
 
-        }
+            if (onComplete != null) {
+                if (activity != null) {
+                    activity.runOnUiThread(onComplete);
+                } else {
+                    onComplete.run();
+                }
+            }
+        }).start();
     }
 
     private void uploadPhotos() {
@@ -1064,14 +1120,13 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                 @Override
                 public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
                     if (response.code() == 200) {
-                        //  Log.e("ta", response.body());
-                        //startActivity(,StartActivity.class);
-                        // finishCompleteRide();
-                        if (tvSkip.getVisibility() == VISIBLE) {
-                            onClickSubmit.onPhotoUpload(false, true);
-                        } else {
-                            onClickSubmit.onPhotoUpload(true, false);
-                        }
+                        updateFarmPhotoState(() -> {
+                            if (tvSkip.getVisibility() == VISIBLE) {
+                                onClickSubmit.onPhotoUpload(false, true);
+                            } else {
+                                onClickSubmit.onPhotoUpload(true, false);
+                            }
+                        });
                     } else
                         try {
 

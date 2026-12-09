@@ -34,6 +34,8 @@ public interface PriorityFarmDao {
     void updateFarmTempBags(int farmId, String date, int begs, double temp, int isLoaded, int isSynced);
     @Query("SELECT * FROM priority_farms WHERE id = :farmId AND orderdate = :date LIMIT 1")
     PriorityFarmData getFarmByIdAndDate(int farmId, String date);
+    @Query("SELECT * FROM priority_farms WHERE id = :farmId LIMIT 1")
+    PriorityFarmData getFarmById(int farmId);
     @Query("SELECT COUNT(*) FROM priority_farms WHERE orderDate = :date AND Remove = 0")
     int getFarmCountByDate(String date);
     @Query("SELECT COUNT(*) FROM priority_farms WHERE orderDate = :date AND Remove = 0 AND (isLoaded = 1 OR isCompleted = 1)")
