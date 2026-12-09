@@ -69,6 +69,7 @@ public class TransferRideActivity extends AppCompatActivity implements FinishDia
     private List<UndeliveredFarmItem> farmList = new ArrayList<>();
     private DriverTransferItem selectedDriver = null;
     private boolean isUpdatingSelectAll = false;
+    private boolean isTransferred = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -107,24 +108,7 @@ public class TransferRideActivity extends AppCompatActivity implements FinishDia
     }
 
     private void setupListeners() {
-        ivBack.setOnClickListener(v -> finish());
-
-        spDriver.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (driverList != null && position < driverList.size()) {
-                    selectedDriver = driverList.get(position);
-                    String contact = selectedDriver.getContactNumber();
-                    tvContact.setText("Contact: " + (contact != null ? contact : ""));
-                }
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-                selectedDriver = null;
-                tvContact.setText("Contact: -");
-            }
-        });
+        ivBack.setOnClickListener(v -> handleBackNavigation());
 
         cbSelectAll.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (!isUpdatingSelectAll) {
@@ -175,19 +159,50 @@ public class TransferRideActivity extends AppCompatActivity implements FinishDia
     }
 
     private void populateDriverSpinner() {
+        List<DriverTransferItem> spinnerList = new ArrayList<>();
+
+        DriverTransferItem placeholder = new DriverTransferItem();
+        placeholder.setDriverId(0);
+        placeholder.setDriverName("Select Driver");
+        placeholder.setContactNumber("-");
+        spinnerList.add(placeholder);
+
+        if (driverList != null) {
+            spinnerList.addAll(driverList);
+        }
+
         ArrayAdapter<DriverTransferItem> adapter = new ArrayAdapter<>(
                 this,
                 android.R.layout.simple_spinner_item,
-                driverList
+                spinnerList
         );
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spDriver.setAdapter(adapter);
 
-        if (!driverList.isEmpty()) {
-            selectedDriver = driverList.get(0);
-            String contact = selectedDriver.getContactNumber();
-            tvContact.setText("Contact: " + (contact != null ? contact : ""));
-        }
+        spDriver.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                DriverTransferItem item = spinnerList.get(position);
+                if (item != null && item.getDriverId() != null && item.getDriverId() > 0) {
+                    selectedDriver = item;
+                    String contact = item.getContactNumber();
+                    tvContact.setText("Contact: " + (contact != null && !contact.isEmpty() ? contact : "-"));
+                } else {
+                    selectedDriver = null;
+                    tvContact.setText("Contact: -");
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                selectedDriver = null;
+                tvContact.setText("Contact: -");
+            }
+        });
+
+        spDriver.setSelection(0);
+        selectedDriver = null;
+        tvContact.setText("Contact: -");
     }
 
     private void fetchUndeliveredFarms() {
@@ -238,7 +253,7 @@ public class TransferRideActivity extends AppCompatActivity implements FinishDia
     }
 
     private void handleTransferRide() {
-        if (selectedDriver == null) {
+        if (selectedDriver == null || selectedDriver.getDriverId() == null || selectedDriver.getDriverId() <= 0) {
             Toast.makeText(this, "Please select a driver to transfer ride", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -310,6 +325,8 @@ public class TransferRideActivity extends AppCompatActivity implements FinishDia
                                 && response.body().getData() != null) {
                             TransferData transferData = response.body().getData();
                             if (Boolean.TRUE.equals(transferData.getStatus())) {
+                                isTransferred = true;
+                                sharedprefrenceManager.setNeedRouteRefresh(true);
                                 String msg = transferData.getMessage() != null ? transferData.getMessage() : "Order transfer request initiated successfully.";
                                 Toast.makeText(TransferRideActivity.this, msg, Toast.LENGTH_SHORT).show();
 
@@ -526,5 +543,20 @@ public class TransferRideActivity extends AppCompatActivity implements FinishDia
                         Toast.makeText(TransferRideActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 });
+    }
+
+    private void handleBackNavigation() {
+        if (isTransferred) {
+            sharedprefrenceManager.setNeedRouteRefresh(true);
+        }
+        finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (isTransferred) {
+            sharedprefrenceManager.setNeedRouteRefresh(true);
+        }
+        super.onBackPressed();
     }
 }

@@ -1647,6 +1647,10 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
         //   getFarmsByRoute();
         backPressed = false;
 
+        if (sharedprefrenceManager.isNeedRouteRefresh()) {
+            sharedprefrenceManager.setNeedRouteRefresh(false);
+            getFarmsByRoute();
+        }
         checkRide();
         if (shouldLogout != null) {
             // shouldLogout.shouldLogout();

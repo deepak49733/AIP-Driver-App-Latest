@@ -2159,6 +2159,11 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
             sharedprefrenceManager!!.timeRemaining = ""
         }
 
+        if (sharedprefrenceManager!!.isNeedRouteRefresh()) {
+            sharedprefrenceManager!!.setNeedRouteRefresh(false)
+            shouldUpdateRouteAfterRefresh = true
+        }
+
         loadFromDB(false) // Always refresh from local DB on resume
 
         if (isInternetAvailable(this)) {

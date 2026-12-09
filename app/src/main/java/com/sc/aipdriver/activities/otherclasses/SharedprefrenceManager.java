@@ -531,4 +531,12 @@ public class SharedprefrenceManager {
         setRideStatus("End");
     }
 
+    public void setNeedRouteRefresh(boolean refresh) {
+        sharedPreferences.edit().putBoolean("NEED_ROUTE_REFRESH", refresh).apply();
+    }
+
+    public boolean isNeedRouteRefresh() {
+        return sharedPreferences.getBoolean("NEED_ROUTE_REFRESH", false);
+    }
+
 }
