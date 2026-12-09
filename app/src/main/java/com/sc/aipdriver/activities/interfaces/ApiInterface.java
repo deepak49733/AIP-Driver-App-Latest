@@ -86,7 +86,7 @@ public interface ApiInterface {
     @GET("/api/FarmPriority")
     Call<BaseResponse<List<PriorityFarmData>>> getFarmsWithPriority(@Query("RoutName") String rotename, @Query("orgId") String orgId, @Query("ParentId") String parentId, @Query("driverId") String driverId, @Header("Token") String token);
  @GET("/api/FarmPriorityOD")
-    Call<BaseResponse<List<PriorityFarmData>>> getFarmsWithPriorityDateWise(@Query("RoutName") String rotename, @Query("orgId") String orgId, @Query("ParentId") String parentId, @Query("DateName") String date, @Query("driverId") String driverId, @Header("Token") String token);
+    Call<BaseResponse<List<PriorityFarmData>>> getFarmsWithPriorityDateWise(@Query("RoutName") String rotename, @Query("orgId") String orgId, @Query("ParentId") String parentId, @Query("DateName") String date, @Query("driverId") String driverId, @Query("TransferId") Integer transferId, @Header("Token") String token);
 
     @GET("/api/FarmINS")
     Call<BaseResponse<List<PriorityFarmData>>> getFarmINS(

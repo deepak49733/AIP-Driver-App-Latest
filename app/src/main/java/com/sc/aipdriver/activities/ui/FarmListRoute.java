@@ -313,6 +313,9 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
     String route, routeid, sequence;
     Boolean isResumed = false;
     StartDataSend startDataSend;
+    private boolean isTransferMode = false;
+    private Integer transferId = null;
+    private String transferAction = null;
     List<Address> addresses1 = new ArrayList<>();
     ImageView ivBack;
     ImageView ivRefresh;
@@ -773,6 +776,15 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                 sharedprefrenceManager.setRouteId(Integer.valueOf(routeid));
             }
             isResumed = getIntent().getBooleanExtra("isResumed", false);
+            isTransferMode = getIntent().getBooleanExtra("isTransferMode", false);
+            if (getIntent().hasExtra("TransferId")) {
+                int tId = getIntent().getIntExtra("TransferId", 0);
+                if (tId > 0) {
+                    transferId = tId;
+                }
+            }
+            transferAction = getIntent().getStringExtra("Action");
+            Log.d("FLOW_TRACKER", "[FarmListRoute] isTransferMode: " + isTransferMode + ", transferId: " + transferId + ", transferAction: " + transferAction);
         }
         //Log.d("Analysis__", routeid + " Route Id hehe");
         title.setText("" + route);
@@ -1562,7 +1574,14 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
         startDataSend.setVehicleId(sharedprefrenceManager.getVehicleId());
         startDataSend.setLat(latitude + "");
         startDataSend.setLng(longitude + "");
-        startDataSend.setAction("Start");
+        if (isTransferMode && transferId != null && transferId > 0) {
+            startDataSend.setTransferId(transferId);
+            startDataSend.setAction(transferAction != null && !transferAction.isEmpty() ? transferAction : "Accept");
+            Log.d("FLOW_TRACKER", "[FarmListRoute] Transfer Mode sendFirst -> TransferId: " + transferId + ", Action: " + startDataSend.getAction());
+        } else {
+            startDataSend.setAction("Start");
+            Log.d("FLOW_TRACKER", "[FarmListRoute] Normal Mode sendFirst -> Action: Start");
+        }
         LiRoutePlannerDetail details = new LiRoutePlannerDetail();
         details.setFIRMID("");
         details.setTemperatureOfSemenLoaded("");
@@ -1577,15 +1596,24 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                 System.err.println("FarmListRoute send to Server RESPONSE SEND TO SERVER:::::---   " + response);
                 Log.e("RESPONSE  :::::   ", response + "");
 
-                if (response.code() == 200) {
+                if (response.code() == 200 && response.body() != null) {
                     Log.e("Data Send to server", "" + response.body().getMessage());
                     System.err.println("RESPONSE send server route id:::::---   " + response.body().getData());
 
                     rideStart = true;
                     //  start.setText("Resume");
                     String parentid = response.body().getData();
-                    sharedprefrenceManager.setParentId(Integer.valueOf(parentid));
-                    //Log.d("Analysis__", "Parent id isssss " + sharedprefrenceManager.getParentId());
+                    if (parentid != null && !parentid.isEmpty()) {
+                        try {
+                            int pId = Integer.parseInt(parentid);
+                            if (pId > 0) {
+                                sharedprefrenceManager.setParentId(pId);
+                            }
+                        } catch (Exception e) {
+                            Log.e("FLOW_TRACKER", "Error parsing parentid: " + parentid + ", error: " + e.getMessage());
+                        }
+                    }
+                    Log.d("FLOW_TRACKER", "[FarmListRoute] sendFirst success -> ParentId set to: " + sharedprefrenceManager.getParentId() + " -> calling getFarmsByRoute()");
                     Log.d("Analysis__", "getFarmsByRoute SendFirst");
                     Log.d("FARMS__", "Line 1413 ");
                     getFarmsByRoute();
@@ -1668,6 +1696,12 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
         route = sharedprefrenceManager.getRouteName();
         routeid = sharedprefrenceManager.getRouteId();
         date = sharedprefrenceManager.getDate();
+        String currentParentId = sharedprefrenceManager.getParentId();
+
+        if (isTransferMode && (currentParentId == null || currentParentId.equals("0") || currentParentId.trim().isEmpty())) {
+            Log.d("FLOW_TRACKER", "[FarmListRoute] getFarmsByRoute skipped because Transfer Mode requires parentId > 0 (currently: " + currentParentId + "). Waiting for sendFirst().");
+            return;
+        }
 
         if (isOnlineMode() && !isInternetAvailable(FarmListRoute.this)) {
                 showNoInternetRetryDialog(this::getFarmsByRoute);
@@ -1677,7 +1711,9 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
             Log.d("FARMS__", "getAllFarms called with routeid: $routeid and date: ${sharedprefrenceManager!!.getDate()}" + sharedprefrenceManager.getDate());
 
             String orderDateForFarmPriority = resolveOrderDateForApi();
-            Call<BaseResponse<List<PriorityFarmData>>> call = apiService.getFarmsWithPriorityDateWise(route, sharedprefrenceManager.getOrgID(), sharedprefrenceManager.getParentId(), orderDateForFarmPriority, sharedprefrenceManager.getDriverID(), sharedprefrenceManager.getToken());
+            Integer transferIdForApi = (isTransferMode && transferId != null && transferId > 0) ? transferId : null;
+            Log.d("FLOW_TRACKER", "[FarmListRoute] getFarmsByRoute calling FarmPriorityOD with transferId: " + transferIdForApi);
+            Call<BaseResponse<List<PriorityFarmData>>> call = apiService.getFarmsWithPriorityDateWise(route, sharedprefrenceManager.getOrgID(), sharedprefrenceManager.getParentId(), orderDateForFarmPriority, sharedprefrenceManager.getDriverID(), transferIdForApi, sharedprefrenceManager.getToken());
             call.enqueue(new Callback<BaseResponse<List<PriorityFarmData>>>() {
                 @Override
                 public void onResponse(Call<BaseResponse<List<PriorityFarmData>>> call, Response<BaseResponse<List<PriorityFarmData>>> response) {

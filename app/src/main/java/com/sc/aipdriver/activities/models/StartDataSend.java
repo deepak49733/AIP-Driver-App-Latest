@@ -26,6 +26,18 @@ public class StartDataSend {
     @Expose
     private String orderDate;
 
+    @SerializedName("TransferId")
+    @Expose
+    private Integer transferId;
+
+    public Integer getTransferId() {
+        return transferId;
+    }
+
+    public void setTransferId(Integer transferId) {
+        this.transferId = transferId;
+    }
+
     public String getOrderDate() {
         return orderDate;
     }

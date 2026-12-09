@@ -19,7 +19,7 @@ public class CommonError {
     private String message;
     @SerializedName("Data")
     @Expose
-    private String data;
+    private com.google.gson.JsonElement data;
 
     public String getVersion() {
         return version;
@@ -46,10 +46,27 @@ public class CommonError {
     }
 
     public String getData() {
-        return data;
+        if (data == null) return null;
+        if (data.isJsonPrimitive()) {
+            return data.getAsString();
+        } else if (data.isJsonObject()) {
+            com.google.gson.JsonObject obj = data.getAsJsonObject();
+            if (obj.has("ParentRideId") && !obj.get("ParentRideId").isJsonNull()) {
+                return obj.get("ParentRideId").getAsString();
+            } else if (obj.has("ParentId") && !obj.get("ParentId").isJsonNull()) {
+                return obj.get("ParentId").getAsString();
+            } else if (obj.has("parentId") && !obj.get("parentId").isJsonNull()) {
+                return obj.get("parentId").getAsString();
+            } else if (obj.has("parentRideId") && !obj.get("parentRideId").isJsonNull()) {
+                return obj.get("parentRideId").getAsString();
+            } else {
+                return data.toString();
+            }
+        }
+        return data.toString();
     }
 
-    public void setData(String data) {
+    public void setData(com.google.gson.JsonElement data) {
         this.data = data;
     }
 }

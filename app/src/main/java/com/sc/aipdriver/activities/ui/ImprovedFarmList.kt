@@ -2177,7 +2177,7 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
 
         val formattedDate = FarmListRoute.formatToMMDDYYYY(rawDate)
 
-        apiService?.getFarmsWithPriorityDateWise(routeName, orgId, parentId, formattedDate, driverId, token)
+        apiService?.getFarmsWithPriorityDateWise(routeName, orgId, parentId, formattedDate, driverId, null, token)
             ?.enqueue(object : Callback<BaseResponse<List<PriorityFarmData>>> {
                 override fun onResponse(call: Call<BaseResponse<List<PriorityFarmData>>>, response: Response<BaseResponse<List<PriorityFarmData>>>) {
                     if (response.isSuccessful) {

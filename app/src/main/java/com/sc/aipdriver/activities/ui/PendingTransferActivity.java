@@ -139,8 +139,43 @@ public class PendingTransferActivity extends AppCompatActivity {
     }
 
     private void handleAcceptTransfer(PendingTransferItem item) {
-        Log.d("FLOW_TRACKER", "[PendingTransferActivity] User clicked ACCEPT for TransferId: " + (item != null ? item.getTransferId() : "null"));
+        if (item == null || item.getTransferId() == null) return;
+        Log.d("FLOW_TRACKER", "[PendingTransferActivity] User clicked ACCEPT for TransferId: " + item.getTransferId());
+
+        /*
+        // UpdateOrderTransferStatus API call commented out as requested for Transfer Mode flow:
         updateTransferStatus(item, "Accept");
+        */
+
+        int routeId = item.getRouteId() != null ? item.getRouteId() : 0;
+        String routeName = item.getRouteName() != null ? item.getRouteName() : "";
+        String orderDate = item.getOrderDate() != null ? item.getOrderDate() : "";
+
+        if (routeId > 0) {
+            sharedprefrenceManager.setRouteId(routeId);
+        }
+        if (!routeName.isEmpty()) {
+            sharedprefrenceManager.setRouteName(routeName);
+        }
+        if (!orderDate.isEmpty()) {
+            sharedprefrenceManager.setDate(orderDate);
+            sharedprefrenceManager.setImprovedDate(orderDate);
+        }
+
+        Log.d("FLOW_TRACKER", "[PendingTransferActivity] Accept Transfer -> Bypassing UpdateOrderTransferStatus, navigating to FarmListRoute with TransferId: " + item.getTransferId() + ", Action: Accept");
+
+        Intent intent = new Intent(PendingTransferActivity.this, FarmListRoute.class);
+        intent.putExtra("ROUTE", routeName);
+        intent.putExtra("ROUTEID", String.valueOf(routeId));
+        intent.putExtra("date", orderDate);
+        intent.putExtra("orderdate", orderDate);
+        intent.putExtra("SEQUENCE", "Start");
+        intent.putExtra("isResumed", false);
+        intent.putExtra("isTransferMode", true);
+        intent.putExtra("TransferId", item.getTransferId());
+        intent.putExtra("Action", "Accept");
+        startActivity(intent);
+        finish();
     }
 
     private void handleCancelTransfer(PendingTransferItem item) {

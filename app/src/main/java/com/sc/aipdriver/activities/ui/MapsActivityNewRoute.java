@@ -219,6 +219,7 @@ public class MapsActivityNewRoute extends AppCompatActivity implements OnMapRead
                 sharedprefrenceManager.getParentId(),
                 formattedDate,
                 sharedprefrenceManager.getDriverID(),
+                null,
                 sharedprefrenceManager.getToken()
         );
 
