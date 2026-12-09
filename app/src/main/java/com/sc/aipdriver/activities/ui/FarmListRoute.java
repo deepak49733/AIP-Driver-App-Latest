@@ -2220,7 +2220,9 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
 
     @Override
     public void onClickSubmit(boolean clicked, @Nullable List<? extends LiRoutePlannerDetail> liRoutePlannerDetails, String comments, boolean sendMail) {
-        sendRideStatus(0, "End");
+        if (sendMail) {
+            sendRideStatus(0, "End");
+        }
         Log.d("Analysis__","getFarmsByRoute onClickSubmit");
         
         if (liRoutePlannerDetails != null && !liRoutePlannerDetails.isEmpty()) {

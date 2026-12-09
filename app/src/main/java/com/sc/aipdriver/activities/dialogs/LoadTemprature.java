@@ -641,7 +641,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                           if (tvSkip.getVisibility() == VISIBLE) {
                                                               onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
                                                           } else {
-                                                              onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), true);
+                                                              onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
                                                           }
                                                           success("Success", "Information is saved and will be synced.", null);
                                                       } else {
@@ -665,7 +665,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                               // Let onPhotoUpload handle it to prevent duplicates.
                                                                               onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
                                                                           } else {
-                                                                              onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), true);
+                                                                              onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
                                                                           }
                                                                       });
                                                                   } else
@@ -691,7 +691,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                   if (tvSkip.getVisibility() == VISIBLE) {
                                                                       onClickSubmit.onClickSubmit(false, liRoutePlannerDetails, comments.getText().toString().trim(), false);
                                                                   } else {
-                                                                      onClickSubmit.onClickSubmit(false, liRoutePlannerDetails, comments.getText().toString().trim(), true);
+                                                                      onClickSubmit.onClickSubmit(false, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
                                                                   }
                                                               }
                                                           });
@@ -731,7 +731,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                           onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
 
                                                                       } else {
-                                                                          onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), true);
+                                                                          onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
                                                                       }
                                                                   });
                                                                   if (isFromMap) {
@@ -752,7 +752,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                           onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
 
                                                                       } else {
-                                                                          onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), true);
+                                                                          onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
 
                                                                       }
                                                                       showLoading.dismiss();
@@ -776,7 +776,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                       // Let onPhotoUpload handle it to prevent duplicates.
                                                                       onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
                                                                   } else {
-                                                                      onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), true);
+                                                                      onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
                                                                   }
                                                               }
 

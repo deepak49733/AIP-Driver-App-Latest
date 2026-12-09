@@ -1434,16 +1434,18 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         refTemp = liRoutePlannerDetails.get(0)!!.customerSeemanCoolarTemp
         Log.d("Offline__","line 2016")
         this.comments = comments
-        FinishData("", "")
+        if (senddMail) {
+            FinishData("", "")
 
-        val targetFarmId = if (farmIdd != 0) farmIdd.toString() else sharedprefrenceManager?.fid ?: ""
-        if (targetFarmId.isNotEmpty() && targetFarmId != "0") {
-            FinishDataMail(
-                targetFarmId,
-                routeid,
-                rideId,
-                true // Force queue email for farm completion
-            )
+            val targetFarmId = if (farmIdd != 0) farmIdd.toString() else sharedprefrenceManager?.fid ?: ""
+            if (targetFarmId.isNotEmpty() && targetFarmId != "0") {
+                FinishDataMail(
+                    targetFarmId,
+                    routeid,
+                    rideId,
+                    true // Force queue email for farm completion
+                )
+            }
         }
     }
 
