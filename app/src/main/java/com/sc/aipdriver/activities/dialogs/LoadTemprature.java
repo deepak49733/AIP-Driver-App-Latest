@@ -579,72 +579,70 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                   }
                                                   final int finalParentId = parsedParentId;
 
-                                                  if (!checkExisting) {
-                                                      new Thread(() -> {
+                                                  new Thread(() -> {
 
-                                                          FarmTempBegEntity entity = new FarmTempBegEntity();
-                                                          entity.farmId = Integer.parseInt(fId);
-                                                          entity.beg = finalBags;
-                                                          entity.temp = finalTemp;
-                                                          entity.coolerTemp = finalRefTemp;
-                                                          entity.routeName = routeName;
-                                                          entity.ParentId = finalParentId;
-                                                          entity.driverId = sharedprefrenceManager.getDriverID();
-                                                          entity.Token = sharedprefrenceManager.getToken();
-                                                          entity.orderDate = formattedDate;
-                                                          entity.isImproved = checkExisting;
+                                                      FarmTempBegEntity entity = new FarmTempBegEntity();
+                                                      entity.farmId = Integer.parseInt(fId);
+                                                      entity.beg = finalBags;
+                                                      entity.temp = finalTemp;
+                                                      entity.coolerTemp = finalRefTemp;
+                                                      entity.routeName = routeName;
+                                                      entity.ParentId = finalParentId;
+                                                      entity.driverId = sharedprefrenceManager.getDriverID();
+                                                      entity.Token = sharedprefrenceManager.getToken();
+                                                      entity.orderDate = formattedDate;
+                                                      entity.isImproved = checkExisting;
 
-                                                          if (shouldQueueOffline) {
-                                                              entity.isSynced = false;
-                                                              db.farmTempBegDao().insert(entity);
-                                                              SyncScheduler.INSTANCE.runImmediateSync(activity);
+                                                      if (shouldQueueOffline) {
+                                                          entity.isSynced = false;
+                                                          db.farmTempBegDao().insert(entity);
+                                                          SyncScheduler.INSTANCE.runImmediateSync(activity);
+                                                      }
+
+                                                      if (shouldQueueOffline) {
+                                                          double parsedTemp;
+                                                          try {
+                                                              parsedTemp = Double.parseDouble(finalTemp);
+                                                          } catch (Exception e) {
+                                                              parsedTemp = 0.0;
                                                           }
 
-                                                          if (shouldQueueOffline) {
-                                                              double parsedTemp;
-                                                              try {
-                                                                  parsedTemp = Double.parseDouble(finalTemp);
-                                                              } catch (Exception e) {
-                                                                  parsedTemp = 0.0;
-                                                              }
+                                                          db.priorityFarmDao().updateFarmTempBags(
+                                                                  entity.farmId,
+                                                                  formattedDate,
+                                                                  finalBags,
+                                                                  parsedTemp,
+                                                                  1,
+                                                                  1);
 
-                                                              db.priorityFarmDao().updateFarmTempBags(
-                                                                      entity.farmId,
-                                                                      formattedDate,
-                                                                      finalBags,
-                                                                      parsedTemp,
-                                                                      1,
-                                                                      1);
+                                                          db.priorityFarmDao().updateFarmTempBagsById(
+                                                                  entity.farmId,
+                                                                  finalBags,
+                                                                  parsedTemp,
+                                                                  1,
+                                                                  1);
 
-                                                              db.priorityFarmDao().updateFarmTempBagsById(
-                                                                      entity.farmId,
-                                                                      finalBags,
-                                                                      parsedTemp,
-                                                                      1,
-                                                                      1);
+                                                          db.improvedPriorityFarmDao().updateImprovedFarmTempBags(
+                                                                  Integer.parseInt(fId),
+                                                                  currentDate,
+                                                                  finalBags,
+                                                                  parsedTemp,
+                                                                  1,
+                                                                  1,
+                                                                  0
+                                                          );
 
-                                                              db.improvedPriorityFarmDao().updateImprovedFarmTempBags(
-                                                                      Integer.parseInt(fId),
-                                                                      currentDate,
-                                                                      finalBags,
-                                                                      parsedTemp,
-                                                                      1,
-                                                                      1,
-                                                                      0
-                                                              );
+                                                          db.improvedPriorityFarmDao().updateImprovedFarmTempBagsById(
+                                                                  Integer.parseInt(fId),
+                                                                  finalBags,
+                                                                  parsedTemp,
+                                                                  1,
+                                                                  1,
+                                                                  0
+                                                          );
+                                                      }
 
-                                                              db.improvedPriorityFarmDao().updateImprovedFarmTempBagsById(
-                                                                      Integer.parseInt(fId),
-                                                                      finalBags,
-                                                                      parsedTemp,
-                                                                      1,
-                                                                      1,
-                                                                      0
-                                                              );
-                                                          }
-
-                                                      }).start();
-                                                  }
+                                                  }).start();
 
                                                   if (isNew) {
                                                       LiRoutePlannerDetail liRoutePlannerDetail = new LiRoutePlannerDetail();
