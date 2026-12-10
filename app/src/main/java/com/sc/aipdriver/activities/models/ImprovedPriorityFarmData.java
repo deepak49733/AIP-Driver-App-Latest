@@ -20,7 +20,7 @@ public class ImprovedPriorityFarmData {
     private Integer isActiveRide = 0;
 
     public Integer getIsActiveRide() {
-        return isActiveRide;
+        return isActiveRide != null ? isActiveRide : 0;
     }
 
     public void setIsActiveRide(Integer isActiveRide) {
@@ -211,7 +211,7 @@ public class ImprovedPriorityFarmData {
     }
 
     public Integer getRouteId() {
-        return RouteId;
+        return RouteId != null ? RouteId : 0;
     }
 
     public void setRouteId(Integer routeId) {
@@ -234,7 +234,7 @@ public class ImprovedPriorityFarmData {
     private Integer IsLoaded;
 
     public Integer getIsSynced() {
-        return isSynced;
+        return isSynced != null ? isSynced : 0;
     }
 
     public void setIsSynced(Integer isSynced) {
@@ -272,7 +272,7 @@ public class ImprovedPriorityFarmData {
     }
 
     public Integer getIsEmailSent() {
-        return isEmailSent;
+        return isEmailSent != null ? isEmailSent : 0;
     }
 
     public void setIsEmailSent(Integer isEmailSent) {
@@ -333,7 +333,7 @@ public class ImprovedPriorityFarmData {
     }
 
     public Integer getPriority() {
-        return priority;
+        return priority != null ? priority : 0;
     }
 
     public void setPriority(Integer priority) {
@@ -341,7 +341,7 @@ public class ImprovedPriorityFarmData {
     }
 
     public Integer getIsLoaded() {
-        return IsLoaded;
+        return IsLoaded != null ? IsLoaded : 0;
     }
 
     public void setIsLoaded(Integer isLoaded) {
@@ -349,7 +349,7 @@ public class ImprovedPriorityFarmData {
     }
 
     public Integer getBegs() {
-        return begs;
+        return begs != null ? begs : 0;
     }
 
     public void setBegs(Integer begs) {
@@ -365,7 +365,7 @@ public class ImprovedPriorityFarmData {
     }
 
     public Integer getIsCompleted() {
-        return isCompleted;
+        return isCompleted != null ? isCompleted : 0;
     }
 
     public void setIsCompleted(Integer isCompleted) {
@@ -373,7 +373,7 @@ public class ImprovedPriorityFarmData {
     }
 
     public Integer getIsPhotoUploaded() {
-        return isPhotoUploaded;
+        return isPhotoUploaded != null ? isPhotoUploaded : 0;
     }
 
     public void setIsPhotoUploaded(Integer isPhotoUploaded) {

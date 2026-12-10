@@ -436,7 +436,7 @@ public class PhotoDialog extends BottomSheetDialogFragment {
     }
 
     public void uploadImages(MultipartBody.Part img1, MultipartBody.Part img2, MultipartBody.Part img3, MultipartBody.Part img4) {
-        if (sharedprefrenceManager.isSyncMode()) {
+        if (sharedprefrenceManager.isSyncMode() || !com.sc.aipdriver.activities.IsInternetAvailableKt.isInternetAvailable(activity)) {
             AppDatabase db = AppDatabase.Companion.getDatabase(activity);
             new Thread(() -> {
                 if (imgPath1.length() > 2) queuePhoto(db, imgPath1, 1);

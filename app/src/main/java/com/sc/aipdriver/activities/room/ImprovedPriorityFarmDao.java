@@ -39,6 +39,9 @@ public interface ImprovedPriorityFarmDao {
     @Query("UPDATE improved_priority_farms SET begs = :begs, tmperature = :temp, IsLoaded= :isLoaded, isSynced = :isSynced, isCompleted = :isCompleted WHERE id = :farmId AND orderdate = :date")
     void updateImprovedFarmTempBags(int farmId, String date, int begs, double temp, int isLoaded, int isSynced,int isCompleted);
 
+    @Query("UPDATE improved_priority_farms SET begs = :begs, tmperature = :temp, IsLoaded= :isLoaded, isSynced = :isSynced, isCompleted = :isCompleted WHERE id = :farmId")
+    void updateImprovedFarmTempBagsById(int farmId, int begs, double temp, int isLoaded, int isSynced, int isCompleted);
+
     @Query("UPDATE improved_priority_farms SET isCompleted = :status WHERE id = :farmId AND orderdate = :date")
     void updateImprovedFarmStatus(int farmId, String date, int status);
 

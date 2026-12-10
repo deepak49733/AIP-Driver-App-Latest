@@ -230,11 +230,6 @@ public class ImprovedFarmListAdapterByRote extends RecyclerView.Adapter<Improved
                 return;
             }
 
-            if (sharedprefrenceManager.isOnlineMode() && !IsInternetAvailableKt.isInternetAvailable(activity)) {
-                Toast.makeText(activity, "Internet is required in Online mode.", Toast.LENGTH_SHORT).show();
-                return;
-            }
-
             holder.btnStartRide.setVisibility(GONE);
 holder.btnPauseRide.setVisibility(VISIBLE);
 holder.btnCompleteRide.setVisibility(VISIBLE);

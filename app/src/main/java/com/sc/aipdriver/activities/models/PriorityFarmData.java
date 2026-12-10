@@ -40,8 +40,7 @@ public class PriorityFarmData {
     private Integer priority;
 
     public Integer getRouteID() {
-
-        return routeID;
+        return routeID != null ? routeID : 0;
     }
 
     public void setRouteID(Integer routeID) {
@@ -72,7 +71,7 @@ public class PriorityFarmData {
     private Integer isSynced;
 
     public Integer getIsSynced() {
-        return isSynced;
+        return isSynced != null ? isSynced : 0;
     }
 
     public void setIsSynced(Integer isSynced) {
@@ -88,7 +87,7 @@ public class PriorityFarmData {
     }
 
     public Integer getIsEmailSent() {
-        return isEmailSent;
+        return isEmailSent != null ? isEmailSent : 0;
     }
 
     public void setIsEmailSent(Integer isEmailSent) {
@@ -213,7 +212,7 @@ public class PriorityFarmData {
     }
 
     public Integer getPriority() {
-        return priority;
+        return priority != null ? priority : 0;
     }
 
     public void setPriority(Integer priority) {
@@ -221,7 +220,7 @@ public class PriorityFarmData {
     }
 
     public Integer getIsLoaded() {
-        return IsLoaded;
+        return IsLoaded != null ? IsLoaded : 0;
     }
 
     public void setIsLoaded(Integer isLoaded) {
@@ -229,7 +228,7 @@ public class PriorityFarmData {
     }
 
     public Integer getBegs() {
-        return begs;
+        return begs != null ? begs : 0;
     }
 
     public void setBegs(Integer begs) {
@@ -245,7 +244,7 @@ public class PriorityFarmData {
     }
 
     public Integer getIsCompleted() {
-        return isCompleted;
+        return isCompleted != null ? isCompleted : 0;
     }
 
     public void setIsCompleted(Integer isCompleted) {
@@ -253,7 +252,7 @@ public class PriorityFarmData {
     }
 
     public Integer getIsPhotoUploaded() {
-        return isPhotoUploaded;
+        return isPhotoUploaded != null ? isPhotoUploaded : 0;
     }
 
     public void setIsPhotoUploaded(Integer isPhotoUploaded) {

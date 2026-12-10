@@ -514,21 +514,21 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                     public void onResponse(Call<CommonError> call, Response<CommonError> response) {
                         if (response.code() == 200) {
                             System.err.println("Send Log Successfully  " + "  886 LN");
-                            Log.e("Datatrue", "" + response.body().getMessage());
+                            Log.e("Datatrue", "" + (response.body() != null ? response.body().getMessage() : ""));
                         } else
                             try {
-                                CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
-                                //  errorDialog(loginError.getMessage());
-                                Log.e("Data", loginError.getMessage());
+                                String errStr = response.errorBody() != null ? response.errorBody().string() : null;
+                                CommonError loginError = errStr != null ? gson.fromJson(errStr, CommonError.class) : null;
+                                Log.e("Data", "" + (loginError != null ? loginError.getMessage() : "Error " + response.code()));
                             } catch (Exception e) {
                                 e.printStackTrace();
-                                Log.e("Data", e.toString());
+                                Log.e("Data", "" + e);
                             }
                     }
 
                     @Override
                     public void onFailure(Call<CommonError> call, Throwable t) {
-                        Log.e("errorratro", t.getMessage());
+                        Log.e("errorratro", "" + (t != null ? t.getMessage() : "Failure"));
                     }
 
                 });
@@ -780,11 +780,24 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
             isTransferMode = getIntent().getBooleanExtra("isTransferMode", false);
             if (getIntent().hasExtra("TransferId")) {
                 int tId = getIntent().getIntExtra("TransferId", 0);
+                if (tId == 0) {
+                    try {
+                        String sId = getIntent().getStringExtra("TransferId");
+                        if (sId != null && !sId.isEmpty()) {
+                            tId = Integer.parseInt(sId);
+                        }
+                    } catch (Exception e) {
+                        tId = 0;
+                    }
+                }
                 if (tId > 0) {
                     transferId = tId;
                 }
             }
             transferAction = getIntent().getStringExtra("Action");
+            if (transferAction == null || transferAction.isEmpty()) {
+                transferAction = "Accept";
+            }
             Log.d("FLOW_TRACKER", "[FarmListRoute] isTransferMode: " + isTransferMode + ", transferId: " + transferId + ", transferAction: " + transferAction);
         }
         //Log.d("Analysis__", routeid + " Route Id hehe");
@@ -827,12 +840,6 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
         next.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (!sharedprefrenceManager.isSyncMode()) {
-                    if(!isInternetAvailable(FarmListRoute.this)) {
-                        Toast.makeText(FarmListRoute.this, "No Internet Connection", Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                }
                 if (areAllItemsLoaded(farmlist)) {
                     v.setEnabled(false); // ✅ Disable button immediately to prevent duplicate clicks
 
@@ -862,20 +869,25 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                             emailRequest.setLat(String.valueOf(latitude));
                             emailRequest.setLng(String.valueOf(longitude));
 
-                            apiService.AllDispatch(emailRequest, sharedprefrenceManager.getToken()).enqueue(new Callback<CommonError>() {
-                                @Override
-                                public void onResponse(Call<CommonError> call, Response<CommonError> response) {
-                                    Log.d("DEBUG_EMAIL", "[" + System.currentTimeMillis() + "] AllDispatch API Response: " + response.code());
-                                    isMailTriggering = false;
-                                }
+                            if (isInternetAvailable(FarmListRoute.this)) {
+                                apiService.AllDispatch(emailRequest, sharedprefrenceManager.getToken()).enqueue(new Callback<CommonError>() {
+                                    @Override
+                                    public void onResponse(Call<CommonError> call, Response<CommonError> response) {
+                                        Log.d("DEBUG_EMAIL", "[" + System.currentTimeMillis() + "] AllDispatch API Response: " + response.code());
+                                        isMailTriggering = false;
+                                    }
 
-                                @Override
-                                public void onFailure(Call<CommonError> call, Throwable t) {
-                                    Log.e("DEBUG_EMAIL", "[" + System.currentTimeMillis() + "] AllDispatch API Failure: " + t.getMessage());
-                                    v.setEnabled(true);
-                                    isMailTriggering = false;
-                                }
-                            });
+                                    @Override
+                                    public void onFailure(Call<CommonError> call, Throwable t) {
+                                        Log.e("DEBUG_EMAIL", "[" + System.currentTimeMillis() + "] AllDispatch API Failure: " + t.getMessage());
+                                        v.setEnabled(true);
+                                        isMailTriggering = false;
+                                    }
+                                });
+                            } else {
+                                Log.d("DEBUG_EMAIL", "AllDispatch offline: skipping live email dispatch");
+                                isMailTriggering = false;
+                            }
                         } else {
                             Log.d("DEBUG_EMAIL", "[" + System.currentTimeMillis() + "] Skipping API: Already sent today.");
                         }
@@ -1105,17 +1117,16 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
 
                         try {
                             showLoading.dismiss();
-                            CommonError loginError = new Gson().fromJson(
-                                    response.errorBody().string(),
-                                    CommonError.class
-                            );
+                            String errStr = response.errorBody() != null ? response.errorBody().string() : null;
+                            CommonError loginError = errStr != null ? new Gson().fromJson(errStr, CommonError.class) : null;
+                            String msg = loginError != null && loginError.getMessage() != null ? loginError.getMessage() : "Error " + response.code();
 
                             System.err.println(" Farm List Error Message "
-                                    + loginError.getMessage() + " ");
+                                    + msg + " ");
 
-                            Log.e("FarmsError", loginError.getMessage());
+                            Log.e("FarmsError", msg);
 
-                        } catch (IOException e) {
+                        } catch (Exception e) {
 
 //                        showLoading.dismiss();
                             e.printStackTrace();
@@ -1129,7 +1140,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                         Throwable t
                 ) {
 
-                    Log.e("FarmsFail", t.getMessage());
+                    Log.e("FarmsFail", "" + (t != null ? t.getMessage() : "Failure"));
 
 //                showLoading.dismiss();
 
@@ -1334,18 +1345,19 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
 
                 } else
                     try {
-                        CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
-                        //  errorDialog(loginError.getMessage());
-                        Log.e("Data", loginError.getMessage());
-                        System.err.println(" sendToServer  Error:::   " + loginError);
-                    } catch (IOException e) {
+                        String errStr = response.errorBody() != null ? response.errorBody().string() : null;
+                        CommonError loginError = errStr != null ? gson.fromJson(errStr, CommonError.class) : null;
+                        String msg = loginError != null && loginError.getMessage() != null ? loginError.getMessage() : "Error " + response.code();
+                        Log.e("Data", msg);
+                        System.err.println(" sendToServer  Error:::   " + msg);
+                    } catch (Exception e) {
                         e.printStackTrace();
                     }
             }
 
             @Override
             public void onFailure(Call<ReceiptResponseMain> call, Throwable t) {
-                Log.e("errorratro", t.getMessage());
+                Log.e("errorratro", "" + (t != null ? t.getMessage() : "Failure"));
                 System.err.println(" sendToServer  :::   failure");
             }
         });
@@ -1531,14 +1543,13 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                         shouldLogout.shouldLogout(true, FarmListRoute.this);
                     } else
                         try {
-
-                            CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
-                            //  errorDialog(loginError.getMessage());
-                            Log.e("Data", loginError.getMessage());
+                            String errStr = response.errorBody() != null ? response.errorBody().string() : null;
+                            CommonError loginError = errStr != null ? gson.fromJson(errStr, CommonError.class) : null;
+                            Log.e("Data", "" + (loginError != null ? loginError.getMessage() : "Error " + response.code()));
                         } catch (Exception e) {
 
                             e.printStackTrace();
-                            Log.e("Data", e.toString());
+                            Log.e("Data", "" + e);
                         }
 
                 }
@@ -1546,7 +1557,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                 @Override
                 public void onFailure(Call<CommonError> call, Throwable t) {
 
-                    Log.e("errorratro", t.getMessage());
+                    Log.e("errorratro", "" + (t != null ? t.getMessage() : "Failure"));
                 }
             });
 
@@ -1591,8 +1602,10 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
         startDataSend.setVehicleId(sharedprefrenceManager.getVehicleId());
         startDataSend.setLat(latitude + "");
         startDataSend.setLng(longitude + "");
-        if (isTransferMode && transferId != null && transferId > 0) {
-            startDataSend.setTransferId(transferId);
+        if (isTransferMode) {
+            if (transferId != null && transferId > 0) {
+                startDataSend.setTransferId(transferId);
+            }
             startDataSend.setAction(transferAction != null && !transferAction.isEmpty() ? transferAction : "Accept");
             Log.d("FLOW_TRACKER", "[FarmListRoute] Transfer Mode sendFirst -> TransferId: " + transferId + ", Action: " + startDataSend.getAction());
         } else {
@@ -1605,6 +1618,36 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
         details.setNumberOfBagsLoaded("");
         liRoutePlannerDetails.add(details);
         startDataSend.setLiRoutePlannerDetail(liRoutePlannerDetails);
+
+        if (!isInternetAvailable(FarmListRoute.this)) {
+            String offlineRideId = "OFF_" + (isTransferMode ? "TRANSFER_" + (transferId != null ? transferId : "0") + "_" : "") + System.currentTimeMillis();
+            startDataSend.setOfflineRideId(offlineRideId);
+
+            String payload = gson.toJson(startDataSend);
+            Executors.newSingleThreadExecutor().execute(() -> {
+                AppDatabase db = AppDatabase.Companion.getDatabase(FarmListRoute.this);
+                db.rideSyncDao().insert(new RideSyncEntity(
+                        0,
+                        sharedprefrenceManager.getToken(),
+                        payload,
+                        "START",
+                        false
+                ));
+            });
+
+            rideStart = true;
+            sharedprefrenceManager.setParentId(offlineRideId);
+            sharedprefrenceManager.setRideStatus("Start");
+            sharedprefrenceManager.setRideIdString(offlineRideId);
+
+            Log.d("FLOW_TRACKER", "[FarmListRoute] sendFirst offline -> queued START payload with offlineRideId: " + offlineRideId);
+            Toast.makeText(this, isTransferMode ? "Transfer accepted in offline mode." : "Started in offline mode.", Toast.LENGTH_SHORT).show();
+
+            getFarmsByRoute();
+            uploadStartImage();
+            sendRideStatus(1, "Start");
+            return;
+        }
 
         Call<CommonError> call = apiService2.sendData(startDataSend, sharedprefrenceManager.getToken());
         call.enqueue(new Callback<CommonError>() {
@@ -1638,18 +1681,19 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                     sendRideStatus(1, "Start");
                 } else
                     try {
-                        CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
-                        //  errorDialog(loginError.getMessage());
-                        Log.e("Data", loginError.getMessage());
-                        System.err.println(" sendToServer  Error:::   " + loginError);
-                    } catch (IOException e) {
+                        String errStr = response.errorBody() != null ? response.errorBody().string() : null;
+                        CommonError loginError = errStr != null ? gson.fromJson(errStr, CommonError.class) : null;
+                        String msg = loginError != null && loginError.getMessage() != null ? loginError.getMessage() : "Error " + response.code();
+                        Log.e("Data", msg);
+                        System.err.println(" sendToServer  Error:::   " + msg);
+                    } catch (Exception e) {
                         e.printStackTrace();
                     }
             }
 
             @Override
             public void onFailure(Call<CommonError> call, Throwable t) {
-                Log.e("errorratro", t.getMessage());
+                Log.e("errorratro", "" + (t != null ? t.getMessage() : "Failure"));
                 System.err.println(" sendToServer  :::   failure");
             }
         });
@@ -1724,10 +1768,15 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
             return;
         }
 
+        if (!isInternetAvailable(FarmListRoute.this)) {
+            Log.d("FLOW_TRACKER", "[FarmListRoute] getFarmsByRoute offline -> loading farms from DB");
+            loadFromDB();
+            return;
+        }
         if (isOnlineMode() && !isInternetAvailable(FarmListRoute.this)) {
-                showNoInternetRetryDialog(this::getFarmsByRoute);
-                return;
-            }
+            showNoInternetRetryDialog(this::getFarmsByRoute);
+            return;
+        }
 //        showLoading.show();
             Log.d("FARMS__", "getAllFarms called with routeid: $routeid and date: ${sharedprefrenceManager!!.getDate()}" + sharedprefrenceManager.getDate());
 
@@ -1860,7 +1909,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
     }
 
     private void loadFromDB() {
-        if (isOnlineMode()) {
+        if (isOnlineMode() && isInternetAvailable(FarmListRoute.this)) {
             showNoInternetRetryDialog(this::getFarmsByRoute);
             return;
         }
@@ -1873,8 +1922,59 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
             String formattedDate = formatToMMDDYYYY(rawDate);
 
             List<PriorityFarmData> offlineFarms = db.priorityFarmDao().getFarmsByDate(formattedDate);
+            if (offlineFarms == null || offlineFarms.isEmpty()) {
+                if (rawDate != null && !rawDate.isEmpty() && !rawDate.equalsIgnoreCase(formattedDate)) {
+                    offlineFarms = db.priorityFarmDao().getFarmsByDate(rawDate);
+                }
+            }
+            if (offlineFarms == null || offlineFarms.isEmpty()) {
+                offlineFarms = db.priorityFarmDao().getAllFarms();
+            }
+
+            if (offlineFarms == null || offlineFarms.isEmpty()) {
+                List<ImprovedPriorityFarmData> impFarms = db.improvedPriorityFarmDao().getFarmsByDate(formattedDate);
+                if (impFarms == null || impFarms.isEmpty()) {
+                    if (rawDate != null && !rawDate.isEmpty() && !rawDate.equalsIgnoreCase(formattedDate)) {
+                        impFarms = db.improvedPriorityFarmDao().getFarmsByDate(rawDate);
+                    }
+                }
+                if (impFarms == null || impFarms.isEmpty()) {
+                    impFarms = db.improvedPriorityFarmDao().getAllImprovedFarms();
+                }
+
+                if (impFarms != null && !impFarms.isEmpty()) {
+                    offlineFarms = new ArrayList<>();
+                    for (ImprovedPriorityFarmData imp : impFarms) {
+                        PriorityFarmData p = new PriorityFarmData();
+                        p.setId(imp.getId());
+                        p.setFarmName(imp.getFarmName());
+                        p.setOrderDate(imp.getOrderDate() != null ? imp.getOrderDate() : formattedDate);
+                        p.setPriority(imp.getPriority());
+                        p.setIsLoaded(imp.getIsLoaded());
+                        p.setIsCompleted(imp.getIsCompleted());
+                        p.setBegs(imp.getBegs());
+                        p.setTmperature(imp.getTmperature());
+                        p.setRemove(imp.getRemove());
+                        p.setRouteID(imp.getRouteId());
+                        p.setLatitude(imp.getLatitude());
+                        p.setLongitude(imp.getLongitude());
+                        p.setInstruction(imp.getInstruction());
+                        p.setUserImage(imp.getUserImage1());
+                        p.setSemenDropLocationImage(imp.getSemenDropLocationImage());
+                        offlineFarms.add(p);
+                    }
+                }
+            }
+
+            if (offlineFarms == null) {
+                offlineFarms = new ArrayList<>();
+            }
+
             for (PriorityFarmData farm : offlineFarms) {
                 ImprovedPriorityFarmData impFarm = db.improvedPriorityFarmDao().getFarmByIdAndDate(farm.getId(), formattedDate);
+                if (impFarm == null) {
+                    impFarm = db.improvedPriorityFarmDao().getFarmById(farm.getId());
+                }
                 if (impFarm != null) {
                     if (impFarm.getIsCompleted() != null && impFarm.getIsCompleted() == 1) {
                         farm.setIsCompleted(1);
@@ -1882,23 +1982,44 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                     if (impFarm.getIsLoaded() != null && impFarm.getIsLoaded() == 1) {
                         farm.setIsLoaded(1);
                     }
+                    if (impFarm.getBegs() != null && impFarm.getBegs() > 0) {
+                        farm.setBegs(impFarm.getBegs());
+                    }
+                    if (impFarm.getTmperature() > 0) {
+                        farm.setTmperature(impFarm.getTmperature());
+                    }
+                }
+
+                PriorityFarmData pDb = db.priorityFarmDao().getFarmById(farm.getId());
+                if (pDb != null) {
+                    if (pDb.getIsLoaded() != null && pDb.getIsLoaded() == 1) {
+                        farm.setIsLoaded(1);
+                    }
+                    if (pDb.getIsCompleted() != null && pDb.getIsCompleted() == 1) {
+                        farm.setIsCompleted(1);
+                    }
+                    if (pDb.getBegs() != null && pDb.getBegs() > 0) {
+                        farm.setBegs(pDb.getBegs());
+                    }
+                    if (pDb.getTmperature() > 0) {
+                        farm.setTmperature(pDb.getTmperature());
+                    }
                 }
             }
             sortFarmsByPriority(offlineFarms);
 
+            final List<PriorityFarmData> finalOfflineFarms = offlineFarms;
             runOnUiThread(() -> {
-
-                farmlist.clear();
-                farmlist.addAll(offlineFarms);
-
-                farmListAdapterByRote.notifyDataSetChanged();
-
-                if (farmlist.size() > 0) {
-                    tvDate.setText("Orders for " + farmlist.get(0).getOrderDate());
+                if (!finalOfflineFarms.isEmpty()) {
+                    farmlist.clear();
+                    farmlist.addAll(finalOfflineFarms);
+                    farmListAdapterByRote.notifyDataSetChanged();
+                    if (farmlist.size() > 0) {
+                        tvDate.setText("Orders for " + farmlist.get(0).getOrderDate());
+                    }
+                } else {
+                    Log.w("FarmListRoute", "loadFromDB: No offline farms found in DB, preserving existing list.");
                 }
-//                Toast.makeText(FarmListRoute.this,
-//                        "Showing offline data",
-//                        Toast.LENGTH_SHORT).show();
             });
 
         });
@@ -2128,16 +2249,15 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                     backEnabled = false;
                     previous = 0;
                     try {
-                        CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
-                        //  errorDialog(loginError.getMessage());
-//                        System.err.println("In Select Car Show permission else part status not 200");
-                        Log.e("Data  Show Permission", loginError.getMessage());
+                        String errStr = response.errorBody() != null ? response.errorBody().string() : null;
+                        CommonError loginError = errStr != null ? gson.fromJson(errStr, CommonError.class) : null;
+                        Log.e("Data  Show Permission", "" + (loginError != null ? loginError.getMessage() : "Error " + response.code()));
 
                     } catch (Exception e) {
                         backEnabled = false;
                         previous = 0;
                         e.printStackTrace();
-                        Log.e("Data ExceptionShow P", e.toString());
+                        Log.e("Data ExceptionShow P", "" + e);
                     }
                     resultcame = true;
                 }
@@ -2247,7 +2367,6 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
             }
 
         } else {
-            if (sharedprefrenceManager.isSyncMode())
             loadFromDB();
         }
     }
@@ -2295,13 +2414,13 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                 } else
                     try {
                         Log.d("Upload__","Upload in error");
-                        CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
-                       //   errorDialog(loginError.getMessage());
-                        Log.e("Upload__", loginError.getMessage());
+                        String errStr = response.errorBody() != null ? response.errorBody().string() : null;
+                        CommonError loginError = errStr != null ? gson.fromJson(errStr, CommonError.class) : null;
+                        Log.e("Upload__", "" + (loginError != null ? loginError.getMessage() : "Error " + response.code()));
                     } catch (Exception e) {
 
                         e.printStackTrace();
-                        Log.e("Upload__", e.toString());
+                        Log.e("Upload__", "" + e);
                     }
 
             }
@@ -2309,7 +2428,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
             @Override
             public void onFailure(Call<ResponseBody> call, Throwable t) {
                 Log.d("Upload__","Upload in failure");
-                Log.e("errorratro", t.getMessage());
+                Log.e("errorratro", "" + (t != null ? t.getMessage() : "Failure"));
             }
         });
 
@@ -2428,14 +2547,13 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                     // finishCompleteRide();
                 } else
                     try {
-
-                        CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
-                        //  errorDialog(loginError.getMessage());
-                        Log.e("Data", loginError.getMessage());
+                        String errStr = response.errorBody() != null ? response.errorBody().string() : null;
+                        CommonError loginError = errStr != null ? gson.fromJson(errStr, CommonError.class) : null;
+                        Log.e("Data", "" + (loginError != null ? loginError.getMessage() : "Error " + response.code()));
                     } catch (Exception e) {
 
                         e.printStackTrace();
-                        Log.e("Data", e.toString());
+                        Log.e("Data", "" + e);
                     }
 
             }
@@ -2443,7 +2561,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
             @Override
             public void onFailure(Call<CommonError> call, Throwable t) {
 
-                Log.e("errorratro", t.getMessage());
+                Log.e("errorratro", "" + (t != null ? t.getMessage() : "Failure"));
             }
         });
 

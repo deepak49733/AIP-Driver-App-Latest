@@ -339,6 +339,10 @@ public class SharedprefrenceManager {
     public void setParentId(Integer id) {
         this.sharedPreferences.edit().putString(PARENT_ID,""+id).apply();
     }
+    public void setParentId(String id) {
+        String valueToSave = id != null ? id : "0";
+        this.sharedPreferences.edit().putString(PARENT_ID, valueToSave).apply();
+    }
 
     public String getRideId() {
         return sharedPreferences.getString(RIDE_ID,"0");

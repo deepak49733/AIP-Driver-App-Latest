@@ -226,8 +226,8 @@ public class LoadTemprature extends BottomSheetDialogFragment {
             @Override
             public void onFailure(Call<BaseResponse<List<TempBags>>> call, Throwable t) {
                 Log.e("FarmsFail", t.getMessage());
-                // Only fall back to local DB in Sync mode; Online mode has no local storage
-                if (sharedprefrenceManager.isSyncMode()) {
+                // Fall back to local DB if in Sync mode or offline
+                if (sharedprefrenceManager.isSyncMode() || !com.sc.aipdriver.activities.IsInternetAvailableKt.isInternetAvailable(activity)) {
                     getFarmTempBagsOffline(farmid, orderDate);
                 } else {
                     Toast.makeText(activity, "No internet connection. Please retry.", Toast.LENGTH_SHORT).show();
@@ -566,8 +566,19 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                   String rawDate = sharedprefrenceManager.getDate();
 
                                                   String formattedDate = formatToMMDDYYYY(rawDate);
-                                                  boolean shouldQueueOffline = sharedprefrenceManager.isSyncMode();
-                                                  // In Online mode do not persist any load/photo state locally.
+                                                  boolean shouldQueueOffline = sharedprefrenceManager.isSyncMode() || !com.sc.aipdriver.activities.IsInternetAvailableKt.isInternetAvailable(activity);
+
+                                                  int parsedParentId = 0;
+                                                  try {
+                                                      String pStr = sharedprefrenceManager.getParentId();
+                                                      if (pStr != null && !pStr.isEmpty() && !pStr.startsWith("OFF_")) {
+                                                          parsedParentId = Integer.parseInt(pStr);
+                                                      }
+                                                  } catch (Exception e) {
+                                                      parsedParentId = 0;
+                                                  }
+                                                  final int finalParentId = parsedParentId;
+
                                                   if (!checkExisting) {
                                                       new Thread(() -> {
 
@@ -577,7 +588,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                           entity.temp = finalTemp;
                                                           entity.coolerTemp = finalRefTemp;
                                                           entity.routeName = routeName;
-                                                          entity.ParentId = (Integer.valueOf(sharedprefrenceManager.getParentId()));
+                                                          entity.ParentId = finalParentId;
                                                           entity.driverId = sharedprefrenceManager.getDriverID();
                                                           entity.Token = sharedprefrenceManager.getToken();
                                                           entity.orderDate = formattedDate;
@@ -590,11 +601,25 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                           }
 
                                                           if (shouldQueueOffline) {
+                                                              double parsedTemp;
+                                                              try {
+                                                                  parsedTemp = Double.parseDouble(finalTemp);
+                                                              } catch (Exception e) {
+                                                                  parsedTemp = 0.0;
+                                                              }
+
                                                               db.priorityFarmDao().updateFarmTempBags(
                                                                       entity.farmId,
                                                                       formattedDate,
                                                                       finalBags,
-                                                                      Double.parseDouble(finalTemp),
+                                                                      parsedTemp,
+                                                                      1,
+                                                                      1);
+
+                                                              db.priorityFarmDao().updateFarmTempBagsById(
+                                                                      entity.farmId,
+                                                                      finalBags,
+                                                                      parsedTemp,
                                                                       1,
                                                                       1);
 
@@ -602,7 +627,16 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                       Integer.parseInt(fId),
                                                                       currentDate,
                                                                       finalBags,
-                                                                      Double.parseDouble(finalTemp),
+                                                                      parsedTemp,
+                                                                      1,
+                                                                      1,
+                                                                      0
+                                                              );
+
+                                                              db.improvedPriorityFarmDao().updateImprovedFarmTempBagsById(
+                                                                      Integer.parseInt(fId),
+                                                                      finalBags,
+                                                                      parsedTemp,
                                                                       1,
                                                                       1,
                                                                       0
@@ -635,14 +669,13 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                           tempBags.setFarmID(Integer.parseInt(fId));
                                                       tempBags.setBeg(Integer.parseInt(semenbags.getText().toString()));
                                                       tempBags.setTemp(temprature.getText().toString());
-                                                      tempBags.setParentId(Integer.valueOf(sharedprefrenceManager.getParentId()));
+                                                      tempBags.setParentId(finalParentId);
                                                       tempBagsArrayList.add(0, tempBags);
                                                       if (checkExisting) {
                                                           tempBags.setRefTem(tempratureRef.getText().toString().trim());
                                                       }
-//                                                      if (!sharedprefrenceManager.getToggleState()) {
 
-                                                      if (sharedprefrenceManager.isSyncMode()) {
+                                                      if (shouldQueueOffline) {
                                                           showLoading.dismiss();
                                                           if (isUploadingPhotos) {
                                                               onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
@@ -1101,7 +1134,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
     }
 
     public void uploadImages(MultipartBody.Part img1, MultipartBody.Part img2, MultipartBody.Part img3, MultipartBody.Part img4) {
-        if (sharedprefrenceManager.isSyncMode()) {
+        if (sharedprefrenceManager.isSyncMode() || !com.sc.aipdriver.activities.IsInternetAvailableKt.isInternetAvailable(activity)) {
             AppDatabase db = AppDatabase.Companion.getDatabase(activity);
             new Thread(() -> {
                 if (imgPath1.length() > 2) queuePhoto(db, imgPath1, 1);

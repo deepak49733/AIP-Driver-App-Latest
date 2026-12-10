@@ -105,6 +105,7 @@ class SyncWorker(
                             val serverRideId = res.body()?.data
                             val offlineRideId = req.offlineRideId
                             if (!serverRideId.isNullOrEmpty() && !offlineRideId.isNullOrEmpty()) {
+                                sharedPref.setParentId(serverRideId)
                                 db.photoSyncDao().updateRideId("FARM_END", offlineRideId, serverRideId)
                                 val firmId = req.liRoutePlannerDetail?.get(0)?.firmid?.toIntOrNull() ?: 0
                                 if (firmId != 0) {

@@ -164,6 +164,7 @@ public class PendingTransferActivity extends AppCompatActivity {
 
         Log.d("FLOW_TRACKER", "[PendingTransferActivity] Accept Transfer -> Bypassing UpdateOrderTransferStatus, navigating to FarmListRoute with TransferId: " + item.getTransferId() + ", Action: Accept");
 
+        int tId = item.getTransferId() != null ? item.getTransferId() : 0;
         Intent intent = new Intent(PendingTransferActivity.this, FarmListRoute.class);
         intent.putExtra("ROUTE", routeName);
         intent.putExtra("ROUTEID", String.valueOf(routeId));
@@ -172,7 +173,7 @@ public class PendingTransferActivity extends AppCompatActivity {
         intent.putExtra("SEQUENCE", "Start");
         intent.putExtra("isResumed", false);
         intent.putExtra("isTransferMode", true);
-        intent.putExtra("TransferId", item.getTransferId());
+        intent.putExtra("TransferId", tId);
         intent.putExtra("Action", "Accept");
         startActivity(intent);
         finish();

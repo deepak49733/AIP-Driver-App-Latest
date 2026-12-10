@@ -300,17 +300,6 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         }
 
         btnAddReceipt?.setOnClickListener {
-            if (!sharedprefrenceManager!!.isSyncMode()) {
-                if (!isInternetAvailable(this@ImprovedFarmList)) {
-                    Toast.makeText(
-                        this@ImprovedFarmList,
-                        "No Internet Connection",
-                        Toast.LENGTH_SHORT
-                    )
-                        .show()
-                    return@setOnClickListener
-                }
-            }
             val receiptDialog = ReceiptDialog().instance(
                 this,
                 this,
@@ -326,20 +315,7 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         }
         btnViewReceipt?.setOnClickListener {
             viewClicked = true
-            if (sharedprefrenceManager!!.isSyncMode){
-               getReceiptData()
-            }else {
-                if (!isInternetAvailable(this@ImprovedFarmList)) {
-                    Toast.makeText(
-                        this@ImprovedFarmList,
-                        "No Internet Connection",
-                        Toast.LENGTH_SHORT
-                    )
-                        .show()
-                    return@setOnClickListener
-                }
-                getReceiptData()
-            }
+            getReceiptData()
         }
 
         ivClose?.setOnClickListener {
@@ -362,27 +338,23 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
             }
         })
         btnFinishRide!!.setOnClickListener {
-            if (!isInternetAvailable(this)) {
-                Toast.makeText(this@ImprovedFarmList, "No internet Connection", Toast.LENGTH_SHORT)
-                    .show()
+            btnFinishRide!!.setEnabled(false)
+            if (actionn == 1) {
+                Toast.makeText(
+                    this@ImprovedFarmList,
+                    "Please complete started ride first.",
+                    Toast.LENGTH_SHORT
+                ).show()
             } else {
-                btnFinishRide!!.setEnabled(false)
-                if (actionn == 1) {
-                    Toast.makeText(
-                        this@ImprovedFarmList,
-                        "Please complete started ride first.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else {
-                    if (areAllPhotosUploaded() == 1) {
-                        bottomSheetDialogFragment =
-                            FinishDialog().instance(
-                                "",
-                                this@ImprovedFarmList,
-                                this@ImprovedFarmList
-                            )
-                        bottomSheetDialogFragment!!.show(
-                            getSupportFragmentManager(),
+                if (areAllPhotosUploaded() == 1) {
+                    bottomSheetDialogFragment =
+                        FinishDialog().instance(
+                            "",
+                            this@ImprovedFarmList,
+                            this@ImprovedFarmList
+                        )
+                    bottomSheetDialogFragment!!.show(
+                        getSupportFragmentManager(),
                             bottomSheetDialogFragment!!.getTag()
                         )
                     } else {
@@ -394,7 +366,6 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                         btnFinishRide!!.setEnabled(true)
                     }
                 }, 1000) // 1 second delay
-            }
         }
 
         syncStarted.observe(this) { isSyncing ->
@@ -709,10 +680,14 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
             token = sharedprefrenceManager?.token
         }
 
-         if (sharedprefrenceManager!!.isSyncMode){
+         if (sharedprefrenceManager!!.isSyncMode || !isInternetAvailable(this)){
             Thread {
                 try {
                     val db = AppDatabase.getDatabase(this@ImprovedFarmList)
+                    val farmIdInt = rideFinishRequest.firmId?.toIntOrNull() ?: farmIdd
+                    val formattedDate = FarmListRoute.formatToMMDDYYYY(sharedprefrenceManager?.date)
+                    val bagsInt = rideFinishRequest.bagsDelivered?.toIntOrNull() ?: 0
+                    val tempDouble = rideFinishRequest.temperature?.toDoubleOrNull() ?: 0.0
 
                     val entity = RideFinishEntity(
                         comments = rideFinishRequest.commentsDelivered,
@@ -728,7 +703,7 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                         state = rideFinishRequest.state,
                         city = rideFinishRequest.city,
                         country = rideFinishRequest.country,
-                        firmId = rideFinishRequest.firmId,
+                        firmId = if (farmIdInt > 0) farmIdInt.toString() else rideFinishRequest.firmId,
                         bagsDelivered = rideFinishRequest.bagsDelivered,
                         temperature = rideFinishRequest.temperature,
                         routeId = rideFinishRequest.routeId,
@@ -739,20 +714,49 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
 
                     db.rideFinishDao().insert(entity)
 
-                    db.improvedPriorityFarmDao().updateImprovedFarmTempBags(
-                        rideFinishRequest.firmId?.toIntOrNull() ?: 0,
-                        FarmListRoute.formatToMMDDYYYY(sharedprefrenceManager?.date),
-                        rideFinishRequest.bagsDelivered?.toIntOrNull() ?: 0,
-                        rideFinishRequest.temperature?.toDoubleOrNull() ?: 0.0,
-                        1,
-                        1,
-                        1
-                    )
+                    if (farmIdInt > 0) {
+                        db.improvedPriorityFarmDao().updateImprovedFarmTempBags(
+                            farmIdInt,
+                            formattedDate,
+                            bagsInt,
+                            tempDouble,
+                            1,
+                            1,
+                            1
+                        )
+                        db.improvedPriorityFarmDao().updateImprovedFarmTempBagsById(
+                            farmIdInt,
+                            bagsInt,
+                            tempDouble,
+                            1,
+                            1,
+                            1
+                        )
+                        db.improvedPriorityFarmDao().updateImprovedFarmStatus(farmIdInt, formattedDate, 1)
+
+                        val localFarm = db.improvedPriorityFarmDao().getFarmById(farmIdInt)
+                        if (localFarm != null) {
+                            localFarm.isCompleted = 1
+                            localFarm.isLoaded = 1
+                            localFarm.setIsActiveRide(0)
+                            db.improvedPriorityFarmDao().updateImprovedFarm(localFarm)
+                        }
+
+                        val farmp = db.priorityFarmDao().getFarmByIdAndDate(farmIdInt, formattedDate) ?: db.priorityFarmDao().getFarmById(farmIdInt)
+                        if (farmp != null) {
+                            farmp.isLoaded = 1
+                            farmp.isCompleted = 1
+                            db.priorityFarmDao().updateFarm(farmp)
+                        }
+                    }
 
                     actionn = 0
+                    sharedprefrenceManager?.setFID("0")
 
                     runImmediateSync(this)
-                    loadFromDB(false)
+                    runOnUiThread {
+                        loadFromDB(false)
+                    }
 
                     val targetFarmId = if (farmIdd != 0) farmIdd.toString() else rideFinishRequest.firmId ?: ""
                     if (targetFarmId.isNotEmpty() && targetFarmId != "0") {
@@ -846,15 +850,30 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                 override fun onFailure(call: Call<CommonError?>, t: Throwable) {
                     Log.e("Offline__", "API Failed: ${t.message}")
 
-                    if (!sharedprefrenceManager!!.isSyncMode()) {
-                        runOnUiThread {
-                            Toast.makeText(
-                                this@ImprovedFarmList,
-                                "Unable to finish ride without internet in Online mode.",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                        return
+                    val entity = RideFinishRequest().apply {
+                        action = "Finish"
+                        rideId = sharedprefrenceManager?.rideId.toString()
+                        setUID(sharedprefrenceManager?.driverID)
+                        driverId = sharedprefrenceManager?.driverID
+                        token = sharedprefrenceManager?.token
+                        lat = currentlat
+                        lng = currentlng
+                        endOdometer = endodometer
+                        endOilPercent = endoil
+                        totalMiles = totalmiles
+                        routeId = sharedprefrenceManager?.routeId
+                    }
+                    val payload = gson?.toJson(entity)
+                    Executors.newSingleThreadExecutor().execute {
+                        val db = AppDatabase.getDatabase(this@ImprovedFarmList)
+                        db.rideSyncDao().insert(RideSyncEntity(token = sharedprefrenceManager!!.token, payload = payload ?: "", apiType = "FINISH", isSynced = false))
+                    }
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@ImprovedFarmList,
+                            "Ride finished offline. It will sync when connected.",
+                            Toast.LENGTH_SHORT
+                        ).show()
                     }
                 }
             })
@@ -1189,21 +1208,11 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         receiptDetails.setRID(rcptId)
         Log.d("Analysis__", "onReceiptSubmit: Generated RID = $rcptId")
 
-            if (sharedprefrenceManager!!.isSyncMode){
-                pendingOfflineReceiptId = rcptId
-                queueReceiptForSync(receiptDetails)
-                return
-            }else {
-                if (!isInternetAvailable(this)) {
-
-                    Toast.makeText(
-                        this@ImprovedFarmList,
-                        "Internet is required in Online mode.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return
-                }
-            }
+        if (sharedprefrenceManager!!.isSyncMode || !isInternetAvailable(this)){
+            pendingOfflineReceiptId = rcptId
+            queueReceiptForSync(receiptDetails)
+            return
+        }
         showLoading?.show()
         val call = apiService!!.ReceiptDetails(receiptDetails,sharedprefrenceManager!!.driverID,sharedprefrenceManager!!.token)
         call.enqueue(object : Callback<CommonError?> {
@@ -1430,10 +1439,12 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         senddMail:Boolean
     ) {
         this.sendMail = senddMail
-        temprature = liRoutePlannerDetails!!.get(0)!!.temperatureOfSemenLoaded
-        bagsDelivered = liRoutePlannerDetails.get(0)!!.numberOfBagsLoaded
-        bagsDeliveredd = liRoutePlannerDetails.get(0)!!.numberOfBagsLoaded
-        refTemp = liRoutePlannerDetails.get(0)!!.customerSeemanCoolarTemp
+        if (liRoutePlannerDetails != null && liRoutePlannerDetails.isNotEmpty() && liRoutePlannerDetails[0] != null) {
+            temprature = liRoutePlannerDetails[0]!!.temperatureOfSemenLoaded
+            bagsDelivered = liRoutePlannerDetails[0]!!.numberOfBagsLoaded
+            bagsDeliveredd = liRoutePlannerDetails[0]!!.numberOfBagsLoaded
+            refTemp = liRoutePlannerDetails[0]!!.customerSeemanCoolarTemp
+        }
         Log.d("Offline__","line 2016")
         this.comments = comments
         if (senddMail) {
@@ -1448,6 +1459,11 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                     true // Force queue email for farm completion
                 )
             }
+        }
+        if (isInternetAvailable(this@ImprovedFarmList)) {
+            getFarmsByRoute()
+        } else {
+            loadFromDB(false)
         }
     }
 
@@ -1821,16 +1837,15 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         startDataSend!!.liRoutePlannerDetail = liRoutePlannerDetails
 
         if (!isInternetAvailable(this)) {
-            if (!sharedprefrenceManager!!.isSyncMode()) {
-                Toast.makeText(this, "Internet is required in Online mode.", Toast.LENGTH_SHORT).show()
-                return
-            }
              val offlineRideId = generateOfflineRideId(model.id)
              rideId = offlineRideId
              rideStart = true
              actionn = 1
              startDataSend!!.offlineRideId = offlineRideId
              
+             farmIdd = model.id
+             sharedprefrenceManager!!.setFID(farmIdd.toString())
+
              val payload = gson!!.toJson(startDataSend)
              Executors.newSingleThreadExecutor().execute {
                  val db = AppDatabase.getDatabase(this)
@@ -1838,15 +1853,19 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                  
                  // Update local farm with offline rideId so completion uses it
                  db.improvedPriorityFarmDao().updateRideId(model.id, FarmListRoute.formatToMMDDYYYY(model.orderDate), offlineRideId)
-
+                 db.improvedPriorityFarmDao().updateRideIdByFarmId(model.id, offlineRideId)
              }
              sharedprefrenceManager!!.setRideStatus(rideStatus)
              sharedprefrenceManager!!.setRideIdString(rideId)
              
-             Toast.makeText(this, "Started in offline mode. RideId: $rideId", Toast.LENGTH_SHORT).show()
+             Toast.makeText(this, "Started in offline mode.", Toast.LENGTH_SHORT).show()
              sendLog(logStatus)
-             if (!isResumeRide)
+             if (!isResumeRide) {
                  sendRideStatus(1, rideStatus)
+                 if (rideStatus.equals("Start", ignoreCase = true)) {
+                     navigateToMap(farmIdd)
+                 }
+             }
              return
          }
 
@@ -1940,31 +1959,45 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         })
     }
     private fun navigateToMap(id: Int) {
-        Executors.newSingleThreadExecutor().execute(Runnable {
+        Executors.newSingleThreadExecutor().execute {
             val db = getDatabase(this@ImprovedFarmList)
             val date = if (orderDate.isNotEmpty()) orderDate else sharedprefrenceManager!!.getDate()
-            val dateToUse = FarmListRoute.formatToMMDDYYYY(date);
+            val dateToUse = FarmListRoute.formatToMMDDYYYY(date)
 
-            val offlineFarms =
-                db.improvedPriorityFarmDao().getFarmsByDate(dateToUse)
-                val farm = offlineFarms.find { it.id == id }
+            var offlineFarms = db.improvedPriorityFarmDao().getFarmsByDate(dateToUse)
+            if (offlineFarms.isEmpty()) {
+                offlineFarms = db.improvedPriorityFarmDao().allImprovedFarms
+            }
+            val farm = offlineFarms.find { it.id == id } ?: db.improvedPriorityFarmDao().getFarmById(id)
 
-                if (farm != null) {
-                    latitude = farm.latitude
-                    longitude = farm.longitude
+            if (farm != null) {
+                if (!farm.latitude.isNullOrEmpty()) latitude = farm.latitude
+                if (!farm.longitude.isNullOrEmpty()) longitude = farm.longitude
+            }
+
+            runOnUiThread {
+                val uriString = if (latitude.isNotEmpty() && longitude.isNotEmpty() && latitude != "0" && longitude != "0") {
+                    "google.navigation:q=$latitude,$longitude"
+                } else {
+                    "geo:0,0?q=" + Uri.encode(farm?.farmName ?: "farm")
                 }
-            })
-       
-        val gmmIntentUri = Uri.parse("google.navigation:q=$latitude,$longitude")
-        val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri).apply {
-            setPackage("com.google.android.apps.maps")
-        }
+                val gmmIntentUri = Uri.parse(uriString)
 
-        startClicked = false
-        if (mapIntent.resolveActivity(packageManager) != null) {
-            startActivity(mapIntent)
-        } else {
-            Toast.makeText(this, "Google Maps is not installed", Toast.LENGTH_LONG).show()
+                startClicked = false
+                try {
+                    val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri).apply {
+                        setPackage("com.google.android.apps.maps")
+                    }
+                    startActivity(mapIntent)
+                } catch (e: Exception) {
+                    try {
+                        val fallbackIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
+                        startActivity(fallbackIntent)
+                    } catch (ex: Exception) {
+                        Toast.makeText(this@ImprovedFarmList, "Google Maps is not installed", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
         }
     }
     private fun getLocation() {
@@ -2087,10 +2120,6 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                 routeLog.vehicleId = sharedprefrenceManager!!.vehicleId
 
                 if (!isInternetAvailable(this@ImprovedFarmList)) {
-                    if (!sharedprefrenceManager!!.isSyncMode()) {
-                        Toast.makeText(this@ImprovedFarmList, "Internet is required in Online mode.", Toast.LENGTH_SHORT).show()
-                        return
-                    }
                     val payload = gson!!.toJson(routeLog)
                     Executors.newSingleThreadExecutor().execute {
                         val db = AppDatabase.getDatabase(this)
@@ -2294,10 +2323,19 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                             val db = getDatabase(this@ImprovedFarmList)
                             val localFarms = db.improvedPriorityFarmDao().allImprovedFarms
                             val uploadedPhotoFarmIds = localFarms.filter { it.isPhotoUploaded == 1 }.map { it.id }.toSet()
+                            val completedFarmIds = localFarms.filter { it.isCompleted == 1 }.map { it.id }.toSet()
+                            val loadedFarmIds = localFarms.filter { it.isLoaded == 1 }.map { it.id }.toSet()
 
                             farms.forEach { farm ->
                                 if (uploadedPhotoFarmIds.contains(farm.id)) {
                                     farm.isPhotoUploaded = 1
+                                }
+                                if (completedFarmIds.contains(farm.id)) {
+                                    farm.isCompleted = 1
+                                    farm.setIsActiveRide(0)
+                                }
+                                if (loadedFarmIds.contains(farm.id)) {
+                                    farm.isLoaded = 1
                                 }
                             }
 
@@ -2487,10 +2525,6 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         model: ImprovedPriorityFarmData?,
         name: String?
     ) {
-        if (!isInternetAvailable(this) && !sharedprefrenceManager!!.isSyncMode) {
-            Toast.makeText(this, "Internet is required in Online mode.", Toast.LENGTH_SHORT).show()
-            return
-        }
         model?.let {
             farmIdd = it.id
             farmnamee = it.farmName

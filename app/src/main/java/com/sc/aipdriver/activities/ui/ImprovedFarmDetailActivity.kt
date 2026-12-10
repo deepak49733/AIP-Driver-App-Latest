@@ -186,11 +186,7 @@ class ImprovedFarmDetailActivity : AppCompatActivity(), OnClickSubmit, FarmDetai
             if (isInternetAvailable(this)) {
                 sendToServer(listOf(detail))
             } else {
-                if (sharedprefrenceManager?.isSyncMode() == true) {
-                    saveOfflineStart(listOf(detail))
-                } else {
-                    Toast.makeText(this, "Internet is required in Online mode.", Toast.LENGTH_SHORT).show()
-                }
+                saveOfflineStart(listOf(detail))
             }
         } else {
             Toast.makeText(this, "Please load all quantity and temperature details", Toast.LENGTH_SHORT).show()
@@ -251,11 +247,7 @@ class ImprovedFarmDetailActivity : AppCompatActivity(), OnClickSubmit, FarmDetai
         if (isInternetAvailable(this)) {
             sendLog("Finish")
         } else {
-            if (sharedprefrenceManager?.isSyncMode() == true) {
-                saveOfflineFinish()
-            } else {
-                Toast.makeText(this, "Internet is required in Online mode.", Toast.LENGTH_SHORT).show()
-            }
+            saveOfflineFinish()
         }
     }
 
