@@ -31,10 +31,6 @@ object SyncScheduler {
         )
     }
     fun runImmediateSync(context: Context) {
-        if (!SharedprefrenceManager(context).isSyncMode()) {
-            return
-        }
-
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()

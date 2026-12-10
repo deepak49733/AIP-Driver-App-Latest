@@ -36,11 +36,6 @@ class SyncWorker(
 
     override fun doWork(): Result {
         val sharedprefrenceManager = SharedprefrenceManager(applicationContext)
-        if (!sharedprefrenceManager.isSyncMode()) {
-            SyncStatusManager.syncCompleted.postValue(false)
-            SyncStatusManager.syncStarted.postValue(false)
-            return Result.success()
-        }
 
         // ✅ CONCURRENCY GUARD: Prevent multiple workers from running simultaneously
         if (isSyncing.getAndSet(true)) {
