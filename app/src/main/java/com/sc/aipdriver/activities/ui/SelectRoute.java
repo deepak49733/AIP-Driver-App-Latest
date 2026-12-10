@@ -37,6 +37,7 @@ import com.sc.aipdriver.activities.models.PriorityFarmData;
 import com.sc.aipdriver.activities.models.RouteListData;
 import com.sc.aipdriver.activities.otherclasses.SharedprefrenceManager;
 import com.sc.aipdriver.activities.otherclasses.ShouldLogout;
+import com.sc.aipdriver.activities.otherclasses.Utils;
 
 
 import java.io.IOException;
@@ -238,7 +239,7 @@ public class SelectRoute extends AppCompatActivity implements OnClickRoute {
                         sharedprefrenceManager.setRouteName(route);
                         startActivity(intent);
                     });
-                    dialog.show(getSupportFragmentManager(), "DatePicker");
+                    Utils.showDialogFragment(dialog, getSupportFragmentManager(), "DatePicker");
                 }
                 else if (response.code()== 400){
 
@@ -260,7 +261,7 @@ public class SelectRoute extends AppCompatActivity implements OnClickRoute {
                         sharedprefrenceManager.setRouteName(route);
                         startActivity(intent);
                     });
-                    dialog.show(getSupportFragmentManager(), "DatePicker");
+                    Utils.showDialogFragment(dialog, getSupportFragmentManager(), "DatePicker");
 
                 }
             }

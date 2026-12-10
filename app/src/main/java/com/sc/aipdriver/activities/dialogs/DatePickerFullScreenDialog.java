@@ -293,4 +293,30 @@ public class DatePickerFullScreenDialog extends DialogFragment {
             }
         });
     }
+
+    @Override
+    public void dismiss() {
+        try {
+            if (isAdded() && getFragmentManager() != null && !getFragmentManager().isDestroyed() && !getFragmentManager().isStateSaved()) {
+                super.dismissAllowingStateLoss();
+            } else if (getDialog() != null && getDialog().isShowing()) {
+                getDialog().dismiss();
+            }
+        } catch (Exception e) {
+            Log.e("DatePickerDialog", "Error in dismiss: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void dismissAllowingStateLoss() {
+        try {
+            if (isAdded() && getFragmentManager() != null && !getFragmentManager().isDestroyed()) {
+                super.dismissAllowingStateLoss();
+            } else if (getDialog() != null && getDialog().isShowing()) {
+                getDialog().dismiss();
+            }
+        } catch (Exception e) {
+            Log.e("DatePickerDialog", "Error in dismissAllowingStateLoss: " + e.getMessage());
+        }
+    }
 }

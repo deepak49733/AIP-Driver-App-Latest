@@ -15,6 +15,7 @@ import com.sc.aipdriver.activities.dialogs.MonthlyScheduleDialogNew;
 import com.sc.aipdriver.activities.fragments.SelectCar;
 import com.sc.aipdriver.activities.otherclasses.SharedprefrenceManager;
 import com.sc.aipdriver.activities.otherclasses.ShouldLogout;
+import com.sc.aipdriver.activities.otherclasses.Utils;
 
 public class DashboardActivity extends AppCompatActivity {
 
@@ -62,7 +63,7 @@ public class DashboardActivity extends AppCompatActivity {
 
         btnDriverSchedule.setOnClickListener(v -> {
             MonthlyScheduleDialogNew dialog = MonthlyScheduleDialogNew.newInstance();
-            dialog.show(getSupportFragmentManager(), "MonthlyScheduleDialogNew");
+            Utils.showDialogFragment(dialog, getSupportFragmentManager(), "MonthlyScheduleDialogNew");
         });
 
         btnLogout.setOnClickListener(v -> {

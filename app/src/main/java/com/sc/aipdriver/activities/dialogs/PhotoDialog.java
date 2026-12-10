@@ -655,4 +655,30 @@ public class PhotoDialog extends BottomSheetDialogFragment {
             e.printStackTrace();
         }
     }
+
+    @Override
+    public void dismiss() {
+        try {
+            if (isAdded() && getFragmentManager() != null && !getFragmentManager().isDestroyed() && !getFragmentManager().isStateSaved()) {
+                super.dismissAllowingStateLoss();
+            } else if (getDialog() != null && getDialog().isShowing()) {
+                getDialog().dismiss();
+            }
+        } catch (Exception e) {
+            Log.e("PhotoDialog", "Error in dismiss: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void dismissAllowingStateLoss() {
+        try {
+            if (isAdded() && getFragmentManager() != null && !getFragmentManager().isDestroyed()) {
+                super.dismissAllowingStateLoss();
+            } else if (getDialog() != null && getDialog().isShowing()) {
+                getDialog().dismiss();
+            }
+        } catch (Exception e) {
+            Log.e("PhotoDialog", "Error in dismissAllowingStateLoss: " + e.getMessage());
+        }
+    }
 }

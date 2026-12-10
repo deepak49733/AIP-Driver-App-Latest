@@ -25,6 +25,7 @@ import com.sc.aipdriver.activities.models.BaseResponse;
 import com.sc.aipdriver.activities.models.CommonError;
 import com.sc.aipdriver.activities.models.RouteListData;
 import com.sc.aipdriver.activities.otherclasses.SharedprefrenceManager;
+import com.sc.aipdriver.activities.otherclasses.Utils;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -133,7 +134,7 @@ public class SelectRouteNew extends AppCompatActivity implements OnClickRoute {
             sharedprefrenceManager.setDate(formatToMMDDYYYY(selectedDate));
             startActivity(intent);
         });
-        dialog.show(getSupportFragmentManager(), "OrderDateDialogNew");
+        Utils.showDialogFragment(dialog, getSupportFragmentManager(), "OrderDateDialogNew");
     }
 
     private void applyRouteMode(RouteListData routeListData) {

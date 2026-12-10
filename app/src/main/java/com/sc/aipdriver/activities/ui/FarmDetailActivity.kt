@@ -38,6 +38,7 @@ import com.sc.aipdriver.activities.dialogs.NextActionBottomSheet
 import com.sc.aipdriver.activities.dialogs.ShowLoading
 import com.sc.aipdriver.activities.interfaces.ApiClient
 import com.sc.aipdriver.activities.interfaces.ApiInterface
+import com.sc.aipdriver.activities.otherclasses.Utils
 import com.sc.aipdriver.activities.interfaces.OnClickSubmit
 import com.sc.aipdriver.activities.models.ApiResponse
 import com.sc.aipdriver.activities.models.BaseResponse
@@ -391,8 +392,10 @@ class FarmDetailActivity : AppCompatActivity(), OnClickSubmit {
                     ,0.0,
                     sharedprefrenceManager!!.getDate()
                 )
-            bottomSheetDialogFragment!!.show(
-                supportFragmentManager, bottomSheetDialogFragment!!.getTag()
+            Utils.showDialogFragment(
+                bottomSheetDialogFragment,
+                supportFragmentManager,
+                bottomSheetDialogFragment?.tag
             )
             binding!!.end.postDelayed(object : Runnable {
                 override fun run() {
@@ -770,7 +773,7 @@ class FarmDetailActivity : AppCompatActivity(), OnClickSubmit {
 
                             })
 
-                        sheet.show(supportFragmentManager, "NextActionSheet")
+                        Utils.showDialogFragment(sheet, supportFragmentManager, "NextActionSheet")
                     }
                     if (rideStatus.equals("End")) {
 

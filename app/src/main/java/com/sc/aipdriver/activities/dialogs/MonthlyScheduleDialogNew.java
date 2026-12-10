@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -125,5 +126,31 @@ public class MonthlyScheduleDialogNew extends DialogFragment {
         });
 
         return view;
+    }
+
+    @Override
+    public void dismiss() {
+        try {
+            if (isAdded() && getFragmentManager() != null && !getFragmentManager().isDestroyed() && !getFragmentManager().isStateSaved()) {
+                super.dismissAllowingStateLoss();
+            } else if (getDialog() != null && getDialog().isShowing()) {
+                getDialog().dismiss();
+            }
+        } catch (Exception e) {
+            Log.e("MonthlyScheduleDialog", "Error in dismiss: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void dismissAllowingStateLoss() {
+        try {
+            if (isAdded() && getFragmentManager() != null && !getFragmentManager().isDestroyed()) {
+                super.dismissAllowingStateLoss();
+            } else if (getDialog() != null && getDialog().isShowing()) {
+                getDialog().dismiss();
+            }
+        } catch (Exception e) {
+            Log.e("MonthlyScheduleDialog", "Error in dismissAllowingStateLoss: " + e.getMessage());
+        }
     }
 }

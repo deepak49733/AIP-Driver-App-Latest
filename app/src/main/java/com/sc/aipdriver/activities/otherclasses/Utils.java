@@ -12,6 +12,9 @@ import android.provider.MediaStore;
 import android.util.Log;
 
 import androidx.annotation.RequiresApi;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -19,6 +22,33 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 
 public class Utils {
+    public static void showDialogFragment(DialogFragment dialogFragment, FragmentManager fragmentManager, String tag) {
+        if (dialogFragment == null || fragmentManager == null) return;
+        if (fragmentManager.isDestroyed() || fragmentManager.isStateSaved()) return;
+        try {
+            if (tag != null && fragmentManager.findFragmentByTag(tag) != null) {
+                return;
+            }
+            FragmentTransaction ft = fragmentManager.beginTransaction();
+            ft.add(dialogFragment, tag);
+            ft.commitAllowingStateLoss();
+        } catch (Exception e) {
+            Log.e("Utils", "Error showing DialogFragment: " + e.getMessage());
+        }
+    }
+
+    public static void dismissDialogFragment(DialogFragment dialogFragment) {
+        if (dialogFragment == null) return;
+        try {
+            if (dialogFragment.isAdded() && dialogFragment.getFragmentManager() != null && !dialogFragment.getFragmentManager().isDestroyed()) {
+                dialogFragment.dismissAllowingStateLoss();
+            } else if (dialogFragment.getDialog() != null && dialogFragment.getDialog().isShowing()) {
+                dialogFragment.getDialog().dismiss();
+            }
+        } catch (Exception e) {
+            Log.e("Utils", "Error dismissing DialogFragment: " + e.getMessage());
+        }
+    }
     // Compress to WebP under 100 KB
     public static String getPathFromUri(Context context, Uri uri) {
         String[] projection = {MediaStore.Images.Media.DATA};

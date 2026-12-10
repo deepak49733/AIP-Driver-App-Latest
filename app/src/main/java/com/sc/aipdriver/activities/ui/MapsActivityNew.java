@@ -93,6 +93,7 @@ import com.sc.aipdriver.activities.otherclasses.GeoTask;
 import com.sc.aipdriver.activities.otherclasses.HttpConnection;
 import com.sc.aipdriver.activities.otherclasses.PathJSONParser;
 import com.sc.aipdriver.activities.otherclasses.SharedprefrenceManager;
+import com.sc.aipdriver.activities.otherclasses.Utils;
 import com.sc.aipdriver.activities.services.ForegroundLocationService;
 
 
@@ -1345,12 +1346,12 @@ public class MapsActivityNew extends AppCompatActivity implements LocationListen
         //noinspection SimplifiableIfStatement
         if (id == R.id.action_temp) {
             BottomSheetDialogFragment bottomSheetDialogFragment = new TempratureDialogFragment();
-            bottomSheetDialogFragment.show(getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
+            Utils.showDialogFragment(bottomSheetDialogFragment, getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
             return true;
         }
         if (id == R.id.action_farmlist) {
             BottomSheetDialogFragment bottomSheetDialogFragment = new TutsPlusBottomSheetDialogFragment();
-            bottomSheetDialogFragment.show(getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
+            Utils.showDialogFragment(bottomSheetDialogFragment, getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
         }
         return super.onOptionsItemSelected(item);
     }
@@ -1364,7 +1365,7 @@ public class MapsActivityNew extends AppCompatActivity implements LocationListen
             if (MarkerTitle.equals("Driver")) {
 
                 bottomSheetDialogFragment = new FinishDialog().instance(marker.getSnippet(), MapsActivityNew.this,MapsActivityNew.this);
-                bottomSheetDialogFragment.show(getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
+                Utils.showDialogFragment(bottomSheetDialogFragment, getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
 
             } else {
                 showInfoDialog(marker, MarkerTitle);
@@ -1438,7 +1439,7 @@ public class MapsActivityNew extends AppCompatActivity implements LocationListen
                     if (MarkerTitle.equals("SkyLab")) {
                         //System.err.println("MarkerClick"+ MarkerTitle);
                         bottomSheetDialogFragment = new FinishDialog().instance(marker.getSnippet(), MapsActivityNew.this, MapsActivityNew.this);
-                        bottomSheetDialogFragment.show(getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
+                        Utils.showDialogFragment(bottomSheetDialogFragment, getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
 
 //                            return true;
                     } else if (MarkerTitle.equals("Driver")) {
@@ -1452,7 +1453,7 @@ public class MapsActivityNew extends AppCompatActivity implements LocationListen
 
                             Log.e("FARM_ID", farmid);
                             bottomSheetDialogFragment = new TempratureDialogFragment().instance(routePlannerDetail, marker.getSnippet(), MapsActivityNew.this);
-                            bottomSheetDialogFragment.show(getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
+                            Utils.showDialogFragment(bottomSheetDialogFragment, getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
 //                                return true;
                         } else {
                             System.err.println("In ELSE PART");
@@ -1470,7 +1471,7 @@ public class MapsActivityNew extends AppCompatActivity implements LocationListen
                     if (MarkerTitle.equals("SkyLab")) {
                         //System.err.println("MarkerClick"+ MarkerTitle);
                         bottomSheetDialogFragment = new FinishDialog().instance(marker.getSnippet(), MapsActivityNew.this, MapsActivityNew.this);
-                        bottomSheetDialogFragment.show(getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
+                        Utils.showDialogFragment(bottomSheetDialogFragment, getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
 
 //                            return true;
                     } else if (MarkerTitle.equals("Driver")) {
@@ -1484,7 +1485,7 @@ public class MapsActivityNew extends AppCompatActivity implements LocationListen
 
 //                            Log.e("FARM_ID", farmid);
                             bottomSheetDialogFragment = new TempratureDialogFragment().instance(routePlannerDetail, marker.getSnippet(), MapsActivityNew.this);
-                            bottomSheetDialogFragment.show(getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
+                            Utils.showDialogFragment(bottomSheetDialogFragment, getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
 //                                return true;
                         } else {
                             System.err.println("In ELSE PART");

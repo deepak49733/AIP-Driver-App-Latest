@@ -1193,4 +1193,30 @@ public class LoadTemprature extends BottomSheetDialogFragment {
         }
 
     }
+
+    @Override
+    public void dismiss() {
+        try {
+            if (isAdded() && getFragmentManager() != null && !getFragmentManager().isDestroyed() && !getFragmentManager().isStateSaved()) {
+                super.dismissAllowingStateLoss();
+            } else if (getDialog() != null && getDialog().isShowing()) {
+                getDialog().dismiss();
+            }
+        } catch (Exception e) {
+            Log.e("LoadTemprature", "Error in dismiss: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public void dismissAllowingStateLoss() {
+        try {
+            if (isAdded() && getFragmentManager() != null && !getFragmentManager().isDestroyed()) {
+                super.dismissAllowingStateLoss();
+            } else if (getDialog() != null && getDialog().isShowing()) {
+                getDialog().dismiss();
+            }
+        } catch (Exception e) {
+            Log.e("LoadTemprature", "Error in dismissAllowingStateLoss: " + e.getMessage());
+        }
+    }
 }

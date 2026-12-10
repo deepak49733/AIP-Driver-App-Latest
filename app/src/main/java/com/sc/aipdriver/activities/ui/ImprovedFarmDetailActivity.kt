@@ -23,6 +23,7 @@ import com.sc.aipdriver.activities.interfaces.ApiInterface
 import com.sc.aipdriver.activities.interfaces.OnClickSubmit
 import com.sc.aipdriver.activities.models.*
 import com.sc.aipdriver.activities.otherclasses.SharedprefrenceManager
+import com.sc.aipdriver.activities.otherclasses.Utils
 import com.sc.aipdriver.activities.room.AppDatabase
 import com.sc.aipdriver.activities.room.RideFinishEntity
 import com.sc.aipdriver.activities.isInternetAvailable
@@ -138,7 +139,7 @@ class ImprovedFarmDetailActivity : AppCompatActivity(), OnClickSubmit, FarmDetai
         val bundle = Bundle()
         bundle.putInt("actionn", actionn)
         bottomSheet.arguments = bundle
-        bottomSheet.show(supportFragmentManager, "FarmDetailBottomSheet")
+        Utils.showDialogFragment(bottomSheet, supportFragmentManager, "FarmDetailBottomSheet")
     }
 
     override fun onStartRide() {
@@ -238,8 +239,8 @@ class ImprovedFarmDetailActivity : AppCompatActivity(), OnClickSubmit, FarmDetai
     private fun handleEndRide() {
         logStatus = "End"
         rideStatus = "End"
-        LoadTemprature().instance(this, farmId, "", routeId, true, this, bagsLoaded, temp.toDoubleOrNull() ?: 0.0, "")
-            .show(supportFragmentManager, "LoadTemprature")
+        val loadTemp = LoadTemprature().instance(this, farmId, "", routeId, true, this, bagsLoaded, temp.toDoubleOrNull() ?: 0.0, "")
+        Utils.showDialogFragment(loadTemp, supportFragmentManager, "LoadTemprature")
     }
 
     private fun handleFinishRide() {

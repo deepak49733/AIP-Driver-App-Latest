@@ -26,6 +26,7 @@ import com.sc.aipdriver.R;
 import com.sc.aipdriver.activities.IsInternetAvailableKt;
 import com.sc.aipdriver.activities.adapters.TransferFarmAdapter;
 import com.sc.aipdriver.activities.fragments.FinishDialog;
+import com.sc.aipdriver.activities.otherclasses.Utils;
 import com.sc.aipdriver.activities.interfaces.ApiClient;
 import com.sc.aipdriver.activities.interfaces.ApiInterface;
 import com.sc.aipdriver.activities.models.CommonError;
@@ -455,7 +456,7 @@ public class TransferRideActivity extends AppCompatActivity implements FinishDia
     private void handleFinishRide() {
         FinishDialog finishDialog = new FinishDialog();
         finishDialog.instance("", this, this);
-        finishDialog.show(getSupportFragmentManager(), finishDialog.getTag());
+        Utils.showDialogFragment(finishDialog, getSupportFragmentManager(), finishDialog.getTag());
     }
 
     @Override

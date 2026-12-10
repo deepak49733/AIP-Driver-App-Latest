@@ -306,4 +306,28 @@ class PermissionFragment : DialogFragment() {
         fun isGrant(isPermission: Boolean, isCancel: Boolean = false)
     }
 
+    override fun dismiss() {
+        try {
+            if (isAdded && fragmentManager != null && !requireFragmentManager().isDestroyed && !requireFragmentManager().isStateSaved) {
+                super.dismissAllowingStateLoss()
+            } else if (dialog != null && dialog!!.isShowing) {
+                dialog!!.dismiss()
+            }
+        } catch (e: Exception) {
+            Log.e("PermissionFragment", "Error in dismiss: ${e.message}")
+        }
+    }
+
+    override fun dismissAllowingStateLoss() {
+        try {
+            if (isAdded && fragmentManager != null && !requireFragmentManager().isDestroyed) {
+                super.dismissAllowingStateLoss()
+            } else if (dialog != null && dialog!!.isShowing) {
+                dialog!!.dismiss()
+            }
+        } catch (e: Exception) {
+            Log.e("PermissionFragment", "Error in dismissAllowingStateLoss: ${e.message}")
+        }
+    }
+
 }

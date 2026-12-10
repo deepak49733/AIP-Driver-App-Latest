@@ -83,6 +83,7 @@ import com.sc.aipdriver.activities.dialogs.ShowLoading;
 import com.sc.aipdriver.activities.fragments.FinishDialog;
 import com.sc.aipdriver.activities.fragments.ReceiptDialog;
 import com.sc.aipdriver.activities.fragments.SelectCar;
+import com.sc.aipdriver.activities.otherclasses.Utils;
 import com.sc.aipdriver.activities.interfaces.ApiClient;
 import com.sc.aipdriver.activities.interfaces.ApiInterface;
 import com.sc.aipdriver.activities.interfaces.OnClickFarm;
@@ -724,7 +725,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                 if (isInternetAvailable(FarmListRoute.this)) {
                     tvAddRcpt.setEnabled(false);
                     rcptbottomSheetDialogFragment = new ReceiptDialog().instance(FarmListRoute.this, FarmListRoute.this::onReceiptSubmit, false, null, FarmListRoute.this, FarmListRoute.this);
-                    rcptbottomSheetDialogFragment.show(getSupportFragmentManager(), rcptbottomSheetDialogFragment.getTag());
+                    Utils.showDialogFragment(rcptbottomSheetDialogFragment, getSupportFragmentManager(), rcptbottomSheetDialogFragment.getTag());
                     tvAddRcpt.postDelayed(new Runnable() {
                         @Override
                         public void run() {
@@ -911,7 +912,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                     } else {
                         if (areAllPhotosUploaded() == 1) {
                             bottomSheetDialogFragment = new FinishDialog().instance("", FarmListRoute.this, FarmListRoute.this);
-                            bottomSheetDialogFragment.show(getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
+                            Utils.showDialogFragment(bottomSheetDialogFragment, getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
                         } else {
                             showPendingImagesDialog(false);
                         }
@@ -1207,7 +1208,8 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                         bottomSheetDialogFragment =
                                 new FinishDialog().instance("", FarmListRoute.this, FarmListRoute.this);
 
-                        bottomSheetDialogFragment.show(
+                        Utils.showDialogFragment(
+                                bottomSheetDialogFragment,
                                 getSupportFragmentManager(),
                                 bottomSheetDialogFragment.getTag()
                         );
@@ -1254,7 +1256,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
             startActivity(intent);
             this.finishAffinity();
         });
-        dialog.show(getSupportFragmentManager(), "DatePicker");
+        Utils.showDialogFragment(dialog, getSupportFragmentManager(), "DatePicker");
     }
 
     private void handleBackPress() {
@@ -2334,7 +2336,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                 model.getTmperature(),
                 date);
 
-        loadBottomSheetDialogFragment.show(getSupportFragmentManager(), loadBottomSheetDialogFragment.getTag());
+        Utils.showDialogFragment(loadBottomSheetDialogFragment, getSupportFragmentManager(), loadBottomSheetDialogFragment.getTag());
 
 
     }
@@ -2613,7 +2615,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
             showImageDialog(receiptDetails.getRecipt_Img());
         }else {
             rcptbottomSheetDialogFragment = new ReceiptDialog().instance(this, FarmListRoute.this::onReceiptSubmit, true, receiptDetails, FarmListRoute.this,FarmListRoute.this);
-            rcptbottomSheetDialogFragment.show(getSupportFragmentManager(), rcptbottomSheetDialogFragment.getTag());
+            Utils.showDialogFragment(rcptbottomSheetDialogFragment, getSupportFragmentManager(), rcptbottomSheetDialogFragment.getTag());
         }
     }
     private boolean isTextViewVisible(View view) {
@@ -2654,7 +2656,8 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                                             farmData.getFarmName(),
                                             farmData.getOrderDate()
                                     );
-                            bottomSheetDialogFragment.show(
+                            Utils.showDialogFragment(
+                                    bottomSheetDialogFragment,
                                     getSupportFragmentManager(), bottomSheetDialogFragment.getTag());
                         }
 

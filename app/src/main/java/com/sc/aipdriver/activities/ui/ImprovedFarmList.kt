@@ -48,6 +48,7 @@ import com.sc.aipdriver.activities.dialogs.FarmDetailSheet
 import com.sc.aipdriver.activities.dialogs.LoadTemprature
 import com.sc.aipdriver.activities.dialogs.PhotoDialog
 import com.sc.aipdriver.activities.dialogs.ShowLoading
+import com.sc.aipdriver.activities.otherclasses.Utils
 import com.sc.aipdriver.activities.fragments.FinishDialog
 import com.sc.aipdriver.activities.fragments.ReceiptDialog
 import com.sc.aipdriver.activities.fragments.SelectCar
@@ -308,7 +309,7 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                 this,
                 this
             )
-            receiptDialog.show(supportFragmentManager, "ReceiptDialog")
+            Utils.showDialogFragment(receiptDialog, supportFragmentManager, "ReceiptDialog")
         }
         if (sharedprefrenceManager!!.isSyncMode){
             getReceiptData()
@@ -353,10 +354,11 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                             this@ImprovedFarmList,
                             this@ImprovedFarmList
                         )
-                    bottomSheetDialogFragment!!.show(
-                        getSupportFragmentManager(),
-                            bottomSheetDialogFragment!!.getTag()
-                        )
+                    Utils.showDialogFragment(
+                        bottomSheetDialogFragment,
+                        supportFragmentManager,
+                        bottomSheetDialogFragment?.tag
+                    )
                     } else {
                         showPendingImagesDialog(false)
                     }
@@ -429,9 +431,10 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                         bottomSheetDialogFragment =
                             FinishDialog().instance("", this@ImprovedFarmList, this@ImprovedFarmList)
 
-                        bottomSheetDialogFragment!!.show(
-                            getSupportFragmentManager(),
-                            bottomSheetDialogFragment!!.getTag()
+                        Utils.showDialogFragment(
+                            bottomSheetDialogFragment,
+                            supportFragmentManager,
+                            bottomSheetDialogFragment?.tag
                         )
                     }
                 })
@@ -1165,7 +1168,7 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                 this,
                 this
             )
-            receiptDialog.show(supportFragmentManager, "ReceiptDialog")
+            Utils.showDialogFragment(receiptDialog, supportFragmentManager, "ReceiptDialog")
         }
     }
     private fun showImageDialog(imageUrl: String?) {
@@ -1778,8 +1781,10 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                 ,0.0,
                 sharedprefrenceManager!!.getDate()
             )
-        bottomSheetDialogFragment!!.show(
-            supportFragmentManager, bottomSheetDialogFragment!!.getTag()
+        Utils.showDialogFragment(
+            bottomSheetDialogFragment,
+            supportFragmentManager,
+            bottomSheetDialogFragment?.tag
         )
     }
 
@@ -2491,8 +2496,10 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                             model.farmName,
                             model.orderDate
                         )
-                    bottomSheetDialogFragment!!.show(
-                        getSupportFragmentManager(), bottomSheetDialogFragment!!.getTag()
+                    Utils.showDialogFragment(
+                        bottomSheetDialogFragment,
+                        supportFragmentManager,
+                        bottomSheetDialogFragment?.tag
                     )
                 }
             }
@@ -2518,7 +2525,7 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         name: String?
     ) {
             val sheet = FarmDetailSheet(model)
-            sheet.show(supportFragmentManager, "FarmDetailSheet")
+            Utils.showDialogFragment(sheet, supportFragmentManager, "FarmDetailSheet")
     }
 
     override fun onStartRide(
@@ -2602,8 +2609,10 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                         model.farmName,
                         model.orderDate
                     )
-                bottomSheetDialogFragment!!.show(
-                    getSupportFragmentManager(), bottomSheetDialogFragment!!.getTag()
+                Utils.showDialogFragment(
+                    bottomSheetDialogFragment,
+                    supportFragmentManager,
+                    bottomSheetDialogFragment?.tag
                 )
     }
 
