@@ -101,7 +101,7 @@
                 android:layout_weight="1"
                 android:background="#757575"
                 android:padding="10dp"
-                android:text="CANCEL"
+                android:text="DENY"
                 android:textColor="@color/white"
                 android:textSize="15sp"
                 android:textStyle="bold" />

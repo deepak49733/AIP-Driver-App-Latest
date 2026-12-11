@@ -179,12 +179,29 @@ class AppController : Application(), Application.ActivityLifecycleCallbacks {
                 }
             })
     }
+    private fun getValidOrderDate(): String {
+        var rawDate = sharedprefrenceManager?.date ?: ""
+        if (rawDate.isEmpty()) {
+            rawDate = sharedprefrenceManager?.improvedDate ?: ""
+        }
+        if (rawDate.isEmpty()) {
+            rawDate = sharedprefrenceManager?.showDate ?: ""
+        }
+        if (rawDate.isEmpty()) {
+            rawDate = sharedprefrenceManager?.lastOrderDate ?: ""
+        }
+        if (rawDate.isEmpty()) {
+            rawDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        }
+        return rawDate
+    }
+
     private fun callUpdateRouteApi() {
         val routeId = sharedprefrenceManager?.routeId ?: "0"
         val driverId = sharedprefrenceManager?.driverID ?: "0"
         val token = sharedprefrenceManager?.token ?: ""
-        val rawDate = sharedprefrenceManager?.date ?: ""
-        val formattedDate = FarmListRoute.formatToMMDDYYYY(rawDate)
+        val rawDate = getValidOrderDate()
+        val formattedDate = FarmListRoute.formatToYYYYMMDD(rawDate)
 
         Log.d("UpdateRoute", "Route update API call with routeId=$routeId, date=$formattedDate, driverId=$driverId")
 
@@ -212,8 +229,8 @@ class AppController : Application(), Application.ActivityLifecycleCallbacks {
     private fun checkRouteUpdate(token: String) {
         val driverId = sharedprefrenceManager?.driverID ?: "0"
         val routeId = sharedprefrenceManager?.routeId ?: "0"
-        val rawDate = sharedprefrenceManager?.date ?: ""
-        val formattedDate = FarmListRoute.formatToMMDDYYYY(rawDate)
+        val rawDate = getValidOrderDate()
+        val formattedDate = FarmListRoute.formatToYYYYMMDD(rawDate)
 
         Log.d("GlobalStatus", "Step 2: Calling getRoute with routeId=$routeId, date=$formattedDate, driverId=$driverId")
 
@@ -402,7 +419,7 @@ class AppController : Application(), Application.ActivityLifecycleCallbacks {
     private fun fetchUpdatedFarmsInBackground() {
         val route = sharedprefrenceManager?.routeId ?: ""
         val parentId = sharedprefrenceManager?.parentId ?: "0"
-        val rawDate = sharedprefrenceManager?.date ?: ""
+        val rawDate = getValidOrderDate()
         val driverId = sharedprefrenceManager?.driverID ?: ""
         val token = sharedprefrenceManager?.token ?: ""
 
@@ -442,7 +459,8 @@ class AppController : Application(), Application.ActivityLifecycleCallbacks {
                                 Log.d("GlobalStatus", "Background improved farm update successful: ${farms.size} farms")
 
                                 // Call UpdateRoute API after successful background update
-                                apiService?.updateRoute(route, normalizedDate, driverId, token)?.enqueue(object : Callback<CommonError> {
+                                val updateRouteDate = FarmListRoute.formatToYYYYMMDD(rawDate)
+                                apiService?.updateRoute(route, updateRouteDate, driverId, token)?.enqueue(object : Callback<CommonError> {
                                     override fun onResponse(call: Call<CommonError>, response: Response<CommonError>) {
                                         if (response.isSuccessful) {
                                             Log.d("GlobalStatus Update", "Background UpdateRoute API success")

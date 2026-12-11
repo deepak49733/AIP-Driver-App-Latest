@@ -2454,15 +2454,32 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         }
     }
 
+    private fun getValidOrderDate(): String {
+        var rawDate = sharedprefrenceManager?.date ?: ""
+        if (rawDate.isEmpty()) {
+            rawDate = sharedprefrenceManager?.improvedDate ?: ""
+        }
+        if (rawDate.isEmpty()) {
+            rawDate = sharedprefrenceManager?.showDate ?: ""
+        }
+        if (rawDate.isEmpty()) {
+            rawDate = sharedprefrenceManager?.lastOrderDate ?: ""
+        }
+        if (rawDate.isEmpty()) {
+            rawDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        }
+        return rawDate
+    }
+
     private fun callUpdateRouteApi() {
         val routeId = sharedprefrenceManager?.routeId
-        val rawDate = sharedprefrenceManager?.date
+        val rawDate = getValidOrderDate()
         val driverId = sharedprefrenceManager?.driverID
         val token = sharedprefrenceManager?.token
 
         if (routeId == null || driverId == null || token == null) return
 
-        val formattedDate = FarmListRoute.formatToMMDDYYYY(rawDate)
+        val formattedDate = FarmListRoute.formatToYYYYMMDD(rawDate)
 
         apiService?.updateRoute(routeId, formattedDate, driverId, token)?.enqueue(object : Callback<CommonError> {
             override fun onResponse(call: Call<CommonError>, response: Response<CommonError>) {

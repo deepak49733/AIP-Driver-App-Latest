@@ -1883,15 +1883,32 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
 
     }
 
+    private String getValidOrderDate() {
+        String rawDate = sharedprefrenceManager.getDate();
+        if (rawDate == null || rawDate.trim().isEmpty()) {
+            rawDate = sharedprefrenceManager.getImprovedDate();
+        }
+        if (rawDate == null || rawDate.trim().isEmpty()) {
+            rawDate = sharedprefrenceManager.getShowDate();
+        }
+        if (rawDate == null || rawDate.trim().isEmpty()) {
+            rawDate = sharedprefrenceManager.getLastOrderDate();
+        }
+        if (rawDate == null || rawDate.trim().isEmpty()) {
+            rawDate = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+        }
+        return rawDate;
+    }
+
     private void callUpdateRouteApi() {
         String routeId = sharedprefrenceManager.getRouteId();
-        String rawDate = sharedprefrenceManager.getDate();
+        String rawDate = getValidOrderDate();
         String driverId = sharedprefrenceManager.getDriverID();
         String token = sharedprefrenceManager.getToken();
 
         if (routeId == null || driverId == null || token == null) return;
 
-        String formattedDate = formatToMMDDYYYY(rawDate);
+        String formattedDate = formatToYYYYMMDD(rawDate);
 
         apiService.updateRoute(routeId, formattedDate, driverId, token).enqueue(new Callback<CommonError>() {
             @Override
