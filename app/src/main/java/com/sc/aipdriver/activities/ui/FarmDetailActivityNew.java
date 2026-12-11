@@ -24,8 +24,14 @@ import com.sc.aipdriver.R;
 import com.sc.aipdriver.activities.interfaces.ApiClient;
 import com.sc.aipdriver.activities.interfaces.ApiInterface;
 import com.sc.aipdriver.activities.models.ApiResponse;
+import com.sc.aipdriver.activities.models.BaseResponse;
 import com.sc.aipdriver.activities.models.FarmInfo;
+import com.sc.aipdriver.activities.models.ImprovedPriorityFarmData;
 import com.sc.aipdriver.activities.otherclasses.SharedprefrenceManager;
+import com.sc.aipdriver.activities.room.AppDatabase;
+import com.sc.aipdriver.activities.ui.FarmListRoute;
+
+import java.util.List;
 
 import cn.pedant.SweetAlert.SweetAlertDialog;
 import retrofit2.Call;
@@ -261,6 +267,11 @@ public class FarmDetailActivityNew extends AppCompatActivity {
                 .show();
     }
 
+    public void refreshData() {
+        fetchFarmDetails();
+        fetchAllFarmListAndBind();
+    }
+
     private void fetchFarmDetails() {
         if (farmId == null || farmId.isEmpty()) return;
 
@@ -281,6 +292,102 @@ public class FarmDetailActivityNew extends AppCompatActivity {
         });
     }
 
+    private void fetchAllFarmListAndBind() {
+        String route = sharedprefrenceManager.getRouteId();
+        String parentId = sharedprefrenceManager.getParentId();
+        String rawDate = sharedprefrenceManager.getDate();
+        if (rawDate == null || rawDate.isEmpty()) {
+            rawDate = sharedprefrenceManager.getImprovedDate();
+        }
+        if (rawDate == null || rawDate.isEmpty()) {
+            rawDate = sharedprefrenceManager.getShowDate();
+        }
+        String driverId = sharedprefrenceManager.getDriverID();
+        String token = sharedprefrenceManager.getToken();
+
+        if (route == null || route.isEmpty() || driverId == null || driverId.isEmpty() || token == null || token.isEmpty()) {
+            return;
+        }
+
+        String normalizedDate = FarmListRoute.formatToMMDDYYYY(rawDate);
+
+        apiService.getAllFarmList(route, parentId != null ? parentId : "0", normalizedDate, driverId, token)
+                .enqueue(new Callback<BaseResponse<List<ImprovedPriorityFarmData>>>() {
+                    @Override
+                    public void onResponse(Call<BaseResponse<List<ImprovedPriorityFarmData>>> call, Response<BaseResponse<List<ImprovedPriorityFarmData>>> response) {
+                        if (response.code() == 200 && response.body() != null && response.body().getData() != null) {
+                            List<ImprovedPriorityFarmData> list = response.body().getData();
+                            if (list != null && farmId != null && !farmId.isEmpty()) {
+                                int targetId = Integer.parseInt(farmId);
+                                for (ImprovedPriorityFarmData item : list) {
+                                    if (item.getId() == targetId) {
+                                        bindImprovedFarmData(item);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<BaseResponse<List<ImprovedPriorityFarmData>>> call, Throwable t) {
+                        Log.e("FarmDetailActivityNew", "getAllFarmList failed: " + t.getMessage());
+                    }
+                });
+    }
+
+    private void bindImprovedFarmData(ImprovedPriorityFarmData item) {
+        if (item == null) return;
+
+        if (item.getFarmName() != null && !item.getFarmName().isEmpty()) {
+            tvFarmName.setText(item.getFarmName());
+        }
+        if (item.getOfficePhone() != null && !item.getOfficePhone().isEmpty()) {
+            tvOfficePhone.setText(item.getOfficePhone());
+        }
+        if (item.getFarmEmergencyNo() != null && !item.getFarmEmergencyNo().isEmpty()) {
+            tvEmergencyContact.setText(item.getFarmEmergencyNo());
+        }
+        if (item.getFarmEmergencyNo_2nd() != null && !item.getFarmEmergencyNo_2nd().isEmpty()) {
+            tvAlternateContact.setText(item.getFarmEmergencyNo_2nd());
+        }
+
+        String formattedAddr = item.getFormattedDeliveryAddress();
+        if (formattedAddr != null && !formattedAddr.trim().isEmpty()) {
+            tvAddress.setText(formattedAddr);
+        }
+
+        String newIns = "";
+        if (isValidInstruction(item.getCallaheadinstructionstext())) {
+            newIns = item.getCallaheadinstructionstext().trim();
+        } else if (isValidInstruction(item.getInstruction())) {
+            newIns = item.getInstruction().trim();
+        }
+
+        if (isValidInstruction(newIns)) {
+            fullInstructionsText = newIns;
+            tvInstructions.setText(fullInstructionsText);
+        }
+
+        if (item.getUserImage1() != null && !item.getUserImage1().trim().isEmpty()) {
+            currentFarmImageUrl = item.getUserImage1();
+            loadImage(currentFarmImageUrl, ivFarmImage);
+        }
+        if (item.getSemenDropLocationImage() != null && !item.getSemenDropLocationImage().trim().isEmpty()) {
+            currentDropImageUrl = item.getSemenDropLocationImage();
+            loadImage(currentDropImageUrl, ivDropLocationImage);
+        }
+    }
+
+    private boolean isValidInstruction(String str) {
+        if (str == null) return false;
+        String trimmed = str.trim();
+        return !trimmed.isEmpty() 
+                && !trimmed.equalsIgnoreCase("yes") 
+                && !trimmed.equalsIgnoreCase("no")
+                && !trimmed.equalsIgnoreCase("test123");
+    }
+
     private void bindFarmInfo(FarmInfo info) {
         if (info == null) return;
 
@@ -295,13 +402,50 @@ public class FarmDetailActivityNew extends AppCompatActivity {
         }
         tvAddress.setText(formattedAddr);
 
-        String instructions = info.getInstruction();
-        if (instructions == null || instructions.trim().isEmpty() || instructions.equalsIgnoreCase("yes") || instructions.equalsIgnoreCase("no")) {
+        String instructions = "";
+
+        // 1. Check CallAheadInstructions from API first (primary detailed instruction field)
+        if (isValidInstruction(info.getCallAheadInstructions())) {
+            instructions = info.getCallAheadInstructions().trim();
+        }
+
+        // 2. Check local database for Callaheadinstructionstext
+        if (!isValidInstruction(instructions)) {
+            try {
+                if (farmId != null && !farmId.isEmpty()) {
+                    int fIdInt = Integer.parseInt(farmId);
+                    AppDatabase db = AppDatabase.Companion.getDatabase(getApplicationContext());
+                    ImprovedPriorityFarmData localFarm = db.improvedPriorityFarmDao().getFarmById(fIdInt);
+                    if (localFarm != null) {
+                        if (isValidInstruction(localFarm.getCallaheadinstructionstext())) {
+                            instructions = localFarm.getCallaheadinstructionstext().trim();
+                        } else if (isValidInstruction(localFarm.getInstruction())) {
+                            instructions = localFarm.getInstruction().trim();
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                Log.e("FarmDetailActivityNew", "Error reading DB instruction: " + e.getMessage());
+            }
+        }
+
+        // 3. Fallback to fullInstructionsText from Intent extra
+        if (!isValidInstruction(instructions) && isValidInstruction(fullInstructionsText)) {
             instructions = fullInstructionsText;
         }
 
-        if (instructions != null && !instructions.trim().isEmpty() && !instructions.equalsIgnoreCase("yes") && !instructions.equalsIgnoreCase("no")) {
-            fullInstructionsText = instructions.trim();
+        // 4. Check DirectionToSemenDropSite from API
+        if (!isValidInstruction(instructions) && isValidInstruction(info.getDirectionToSemenDropSite())) {
+            instructions = info.getDirectionToSemenDropSite().trim();
+        }
+
+        // 5. Final fallback to info.getInstruction() if nothing else is available
+        if (!isValidInstruction(instructions) && isValidInstruction(info.getInstruction())) {
+            instructions = info.getInstruction().trim();
+        }
+
+        if (isValidInstruction(instructions)) {
+            fullInstructionsText = instructions;
             tvInstructions.setText(fullInstructionsText);
         } else {
             fullInstructionsText = "";

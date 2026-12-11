@@ -25,6 +25,7 @@ import com.sc.aipdriver.activities.dialogs.MonthlyScheduleDialogNew
 import com.sc.aipdriver.activities.dialogs.OrderDateDialogNew
 import com.sc.aipdriver.activities.ui.CalendarActivity
 import com.sc.aipdriver.activities.ui.FarmDetailActivity
+import com.sc.aipdriver.activities.ui.FarmDetailActivityNew
 import com.sc.aipdriver.activities.ui.FarmListRoute
 import com.sc.aipdriver.activities.ui.FarmListRouteNew
 import com.sc.aipdriver.activities.ui.ImprovedFarmDetailActivity
@@ -407,6 +408,16 @@ class AppController : Application(), Application.ActivityLifecycleCallbacks {
                         activity.refreshData()
                         fetchUpdatedFarmsInBackground()
                         callUpdateRouteApi()
+                    } else if (activity is FarmDetailActivityNew) {
+                        Log.d("GlobalStatus", "Refreshing FarmDetailActivityNew")
+                        activity.refreshData()
+                        fetchUpdatedFarmsInBackground()
+                        callUpdateRouteApi()
+                        Handler(Looper.getMainLooper()).postDelayed({
+                            if (!activity.isFinishing && !activity.isDestroyed) {
+                                activity.refreshData()
+                            }
+                        }, 1000)
                     } else {
                         Log.d("GlobalStatus", "Background refresh")
                         fetchUpdatedFarmsInBackground()
