@@ -797,10 +797,10 @@ class FarmDetailActivity : AppCompatActivity(), OnClickSubmit {
     }
 
     private fun showAllFarms() {
-
+        finish()
     }
     private fun startFarmRide() {
-
+        finish()
     }
 
 
@@ -1200,19 +1200,42 @@ class FarmDetailActivity : AppCompatActivity(), OnClickSubmit {
                     response: Response<CommonError?>
                 ) {
                     if (response.code() == 200) {
-                        //  Log.e("ta", response.body());
-
-                        // finishCompleteRide();
                         sendLog("End")
+                        Thread {
+                            try {
+                                val db = AppDatabase.getDatabase(this@FarmDetailActivity)
+                                val farmIdInt = farmId.toIntOrNull() ?: 0
+                                val rawDate = sharedprefrenceManager?.date ?: orderDate
+                                val formattedDate = FarmListRoute.formatToMMDDYYYY(rawDate)
+
+                                if (farmIdInt > 0) {
+                                    db.improvedPriorityFarmDao().updateImprovedFarmStatus(farmIdInt, formattedDate, 1)
+                                    val localFarm = db.improvedPriorityFarmDao().getFarmById(farmIdInt)
+                                    if (localFarm != null) {
+                                        localFarm.isCompleted = 1
+                                        localFarm.isLoaded = 1
+                                        localFarm.setIsActiveRide(0)
+                                        db.improvedPriorityFarmDao().updateImprovedFarm(localFarm)
+                                    }
+
+                                    val farmp = db.priorityFarmDao().getFarmByIdAndDate(farmIdInt, formattedDate) ?: db.priorityFarmDao().getFarmById(farmIdInt)
+                                    if (farmp != null) {
+                                        farmp.isLoaded = 1
+                                        farmp.isCompleted = 1
+                                        db.priorityFarmDao().updateFarm(farmp)
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                Log.e("DB_ERROR", e.message ?: "DB update failed")
+                            }
+                        }.start()
                     } else try {
                         val loginError = gson!!.fromJson(
                             response.errorBody()!!.string(),
                             CommonError::class.java
                         )
-                        //  errorDialog(loginError.getMessage());
                         Log.e("Data", loginError.message)
                     } catch (e: java.lang.Exception) {
-
                         e.printStackTrace()
                         Log.e("Data", e.toString())
                     }
@@ -1220,52 +1243,64 @@ class FarmDetailActivity : AppCompatActivity(), OnClickSubmit {
                 }
 
                 override fun onFailure(call: Call<CommonError?>, t: Throwable) {
-
-                    Log.e("errorratro", t.message!!)
-
-                    if (sharedprefrenceManager?.isSyncMode() != true) {
-                        Toast.makeText(
-                            this@FarmDetailActivity,
-                            "Unable to finish ride without internet in Online mode",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        return
-                    }
+                    Log.e("errorratro", t.message ?: "Failure")
 
                     Thread {
+                        try {
+                            val db = AppDatabase.getDatabase(this@FarmDetailActivity)
+                            val farmIdInt = farmId.toIntOrNull() ?: 0
+                            val rawDate = sharedprefrenceManager?.date ?: orderDate
+                            val formattedDate = FarmListRoute.formatToMMDDYYYY(rawDate)
 
-                        val db = AppDatabase.getDatabase(this@FarmDetailActivity)
+                            if (farmIdInt > 0) {
+                                db.improvedPriorityFarmDao().updateImprovedFarmStatus(farmIdInt, formattedDate, 1)
+                                val localFarm = db.improvedPriorityFarmDao().getFarmById(farmIdInt)
+                                if (localFarm != null) {
+                                    localFarm.isCompleted = 1
+                                    localFarm.isLoaded = 1
+                                    localFarm.setIsActiveRide(0)
+                                    db.improvedPriorityFarmDao().updateImprovedFarm(localFarm)
+                                }
 
-                        val entity = RideFinishEntity(
-                            action = rideFinishRequest.action,
-                            rideId = rideFinishRequest.rideId,
-                            uid = rideFinishRequest.uid,
-                            lat = rideFinishRequest.lat,
-                            lng = rideFinishRequest.lng,
-                            endOdometer = rideFinishRequest.endOdometer,
-                            totalMiles = rideFinishRequest.totalMiles,
-                            address = rideFinishRequest.address,
-                            state = rideFinishRequest.state,
-                            city = rideFinishRequest.city,
-                            country = rideFinishRequest.country,
-                            firmId = rideFinishRequest.firmId,
-                            bagsDelivered = rideFinishRequest.bagsDelivered,
-                            temperature = rideFinishRequest.temperature,
-                            routeId = rideFinishRequest.routeId,
-                            coolerTemp = rideFinishRequest.customerSeemanCoolarTemp,
-                            driverId = rideFinishRequest.driverId,
-                            Token = rideFinishRequest.token
-                        )
+                                val farmp = db.priorityFarmDao().getFarmByIdAndDate(farmIdInt, formattedDate) ?: db.priorityFarmDao().getFarmById(farmIdInt)
+                                if (farmp != null) {
+                                    farmp.isLoaded = 1
+                                    farmp.isCompleted = 1
+                                    db.priorityFarmDao().updateFarm(farmp)
+                                }
+                            }
 
-                        db.rideFinishDao().insert(entity)
+                            val entity = RideFinishEntity(
+                                action = rideFinishRequest.action,
+                                rideId = rideFinishRequest.rideId,
+                                uid = rideFinishRequest.uid,
+                                lat = rideFinishRequest.lat,
+                                lng = rideFinishRequest.lng,
+                                endOdometer = rideFinishRequest.endOdometer,
+                                totalMiles = rideFinishRequest.totalMiles,
+                                address = rideFinishRequest.address,
+                                state = rideFinishRequest.state,
+                                city = rideFinishRequest.city,
+                                country = rideFinishRequest.country,
+                                firmId = rideFinishRequest.firmId,
+                                bagsDelivered = rideFinishRequest.bagsDelivered,
+                                temperature = rideFinishRequest.temperature,
+                                routeId = rideFinishRequest.routeId,
+                                coolerTemp = rideFinishRequest.customerSeemanCoolarTemp,
+                                driverId = rideFinishRequest.driverId,
+                                Token = rideFinishRequest.token
+                            )
 
+                            db.rideFinishDao().insert(entity)
+                            com.sc.aipdriver.activities.worker.SyncScheduler.runImmediateSync(this@FarmDetailActivity)
+                        } catch (e: Exception) {
+                            Log.e("DB_ERROR", e.message ?: "DB insert failed")
+                        }
                     }.start()
 
                     Toast.makeText(this@FarmDetailActivity,
                         "Ride finish saved offline",
                         Toast.LENGTH_SHORT).show()
-
-
                 }
             })
         } catch (e: IOException) {

@@ -339,6 +339,10 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
             }
         })
         btnFinishRide!!.setOnClickListener {
+            if (!isInternetAvailable(this@ImprovedFarmList)) {
+                Toast.makeText(this@ImprovedFarmList, "No Internet Connection", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             btnFinishRide!!.setEnabled(false)
             if (actionn == 1) {
                 Toast.makeText(

@@ -607,6 +607,8 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                               parsedTemp = 0.0;
                                                           }
 
+                                                          int completedStatus = checkExisting ? 1 : 0;
+
                                                           db.priorityFarmDao().updateFarmTempBags(
                                                                   entity.farmId,
                                                                   formattedDate,
@@ -629,7 +631,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                   parsedTemp,
                                                                   1,
                                                                   1,
-                                                                  0
+                                                                  completedStatus
                                                           );
 
                                                           db.improvedPriorityFarmDao().updateImprovedFarmTempBagsById(
@@ -638,8 +640,32 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                   parsedTemp,
                                                                   1,
                                                                   1,
-                                                                  0
+                                                                  completedStatus
                                                           );
+
+                                                          if (checkExisting) {
+                                                              int farmIdInt = Integer.parseInt(fId);
+                                                              db.improvedPriorityFarmDao().updateImprovedFarmStatus(farmIdInt, formattedDate, 1);
+                                                              db.improvedPriorityFarmDao().updateImprovedFarmStatus(farmIdInt, currentDate, 1);
+
+                                                              ImprovedPriorityFarmData localFarm = db.improvedPriorityFarmDao().getFarmById(farmIdInt);
+                                                              if (localFarm != null) {
+                                                                  localFarm.setIsCompleted(1);
+                                                                  localFarm.setIsLoaded(1);
+                                                                  localFarm.setIsActiveRide(0);
+                                                                  db.improvedPriorityFarmDao().updateImprovedFarm(localFarm);
+                                                              }
+
+                                                              PriorityFarmData farmp = db.priorityFarmDao().getFarmByIdAndDate(farmIdInt, formattedDate);
+                                                              if (farmp == null) {
+                                                                  farmp = db.priorityFarmDao().getFarmById(farmIdInt);
+                                                              }
+                                                              if (farmp != null) {
+                                                                  farmp.setIsLoaded(1);
+                                                                  farmp.setIsCompleted(1);
+                                                                  db.priorityFarmDao().updateFarm(farmp);
+                                                              }
+                                                          }
                                                       }
 
                                                   }).start();
@@ -757,69 +783,79 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                           tempBags.setRefTem(tempratureRef.getText().toString().trim());
                                                       }
 
-                                                      Call<CommonError> call = apiService.updateTempBags(tempBagsArrayList, sharedprefrenceManager.getDriverID(), sharedprefrenceManager.getToken());
-                                                      call.enqueue(new Callback<CommonError>() {
-                                                          @Override
-                                                          public void onResponse(Call<CommonError> call, Response<CommonError> response) {
-                                                              if (response.code() == 200) {
-                                                                  showLoading.dismiss();
-                                                                  success("Success", response.body().getData(), () -> {
-                                                                      if (isUploadingPhotos) {
-                                                                          onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
+                                                      if (shouldQueueOffline) {
+                                                          showLoading.dismiss();
+                                                          if (isUploadingPhotos) {
+                                                              onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
+                                                          } else {
+                                                              onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
+                                                          }
+                                                          success("Success", "Information is saved and will be synced.", null);
+                                                      } else {
+                                                          Call<CommonError> call = apiService.updateTempBags(tempBagsArrayList, sharedprefrenceManager.getDriverID(), sharedprefrenceManager.getToken());
+                                                          call.enqueue(new Callback<CommonError>() {
+                                                              @Override
+                                                              public void onResponse(Call<CommonError> call, Response<CommonError> response) {
+                                                                  if (response.code() == 200) {
+                                                                      showLoading.dismiss();
+                                                                      success("Success", response.body().getData(), () -> {
+                                                                          if (isUploadingPhotos) {
+                                                                              onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
+
+                                                                          } else {
+                                                                              onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
+                                                                          }
+                                                                      });
+                                                                      if (isFromMap) {
 
                                                                       } else {
-                                                                          onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
+                                                                          try {
+                                                                              farmListAdapterByRote.formEntry(farmid);
+                                                                              farmListAdapterByRote.notifyDataSetChanged();
+                                                                          } catch (Exception e) {
+                                                                              e.printStackTrace();
+                                                                          }
                                                                       }
-                                                                  });
-                                                                  if (isFromMap) {
-
-                                                                  } else {
+                                                                  }
+                                                                  else
                                                                       try {
-                                                                          farmListAdapterByRote.formEntry(farmid);
-                                                                          farmListAdapterByRote.notifyDataSetChanged();
-                                                                      } catch (Exception e) {
+                                                                          if (isUploadingPhotos) {
+                                                                              // ✅ If photos are pending, don't trigger email here.
+                                                                              onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
+
+                                                                          } else {
+                                                                              onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
+
+                                                                          }
+                                                                          showLoading.dismiss();
+                                                                          CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
+                                                                          // Log.e("FarmsError", loginError.getMessage());
+                                                                          Toast.makeText(activity, loginError.getMessage(), Toast.LENGTH_LONG).show();
+                                                                      } catch (IOException e) {
                                                                           e.printStackTrace();
                                                                       }
-                                                                  }
                                                               }
-                                                              else
-                                                                  try {
-                                                                      if (isUploadingPhotos) {
-                                                                          // ✅ If photos are pending, don't trigger email here.
-                                                                          onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
 
+                                                              @Override
+                                                              public void onFailure(Call<CommonError> call, Throwable t) {
+                                                                  showLoading.dismiss();
+                                                                  Log.e("FarmsFail", t.getMessage());
+
+
+                                                                  if (sharedprefrenceManager.isSyncMode() || !com.sc.aipdriver.activities.IsInternetAvailableKt.isInternetAvailable(activity)) {
+                                                                      if (isUploadingPhotos) {
+                                                                          // ✅ If photos are pending, don't trigger email here. 
+                                                                          // Let onPhotoUpload handle it to prevent duplicates.
+                                                                          onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
                                                                       } else {
                                                                           onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
-
                                                                       }
-                                                                      showLoading.dismiss();
-                                                                      CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
-                                                                      // Log.e("FarmsError", loginError.getMessage());
-                                                                      Toast.makeText(activity, loginError.getMessage(), Toast.LENGTH_LONG).show();
-                                                                  } catch (IOException e) {
-                                                                      e.printStackTrace();
                                                                   }
-                                                          }
 
-                                                          @Override
-                                                          public void onFailure(Call<CommonError> call, Throwable t) {
-                                                              showLoading.dismiss();
-                                                              Log.e("FarmsFail", t.getMessage());
-
-
-                                                              if (sharedprefrenceManager.isSyncMode()) {
-                                                                  if (isUploadingPhotos) {
-                                                                      // ✅ If photos are pending, don't trigger email here. 
-                                                                      // Let onPhotoUpload handle it to prevent duplicates.
-                                                                      onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), false);
-                                                                  } else {
-                                                                      onClickSubmit.onClickSubmit(true, liRoutePlannerDetails, comments.getText().toString().trim(), checkExisting);
-                                                                  }
                                                               }
 
-                                                          }
-
-                                                      });
+                                                          });
+                                                      }
 
 //                                                      else {
 //                                                          showLoading.dismiss();

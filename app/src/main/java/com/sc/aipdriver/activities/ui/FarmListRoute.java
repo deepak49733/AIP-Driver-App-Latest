@@ -152,49 +152,6 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, ReceiptDialog.OnReceiptUpdate,ReceiptDialog.UploadReceiptImages,OnReceiptClick, OnItemClick, FinishDialog.UploadImages, FinishDialog.SendData, FarmListAdapterByRote.AdapterbyRoute, LocationListener, OnClickFarm, FarmListAdapterByRote.CheckFormEntry, GoogleApiClient.ConnectionCallbacks, GoogleApiClient.OnConnectionFailedListener, ReceiptDialog.OnReceiptSubmit, OnFarmListChangedListener, OnMailDone,OnStartDragListener {
 
 //public class FarmListRoute extends AppCompatActivity implements FarmListAdapterByRote.AdapterbyRoute, OnStartDragListener {
@@ -1707,16 +1664,18 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
         super.onResume();
         Log.e("SYNC", "Data synced refresh UI 1290");
         Log.d("Analysis__", "getFarmsByRoute onResume");
-        //   getFarmsByRoute();
         backPressed = false;
+
+        loadFromDB();
 
         if (sharedprefrenceManager.isNeedRouteRefresh()) {
             sharedprefrenceManager.setNeedRouteRefresh(false);
-            getFarmsByRoute();
+            if (isInternetAvailable(FarmListRoute.this)) {
+                getFarmsByRoute();
+            }
         }
-        checkRide();
-        if (shouldLogout != null) {
-            // shouldLogout.shouldLogout();
+        if (isInternetAvailable(FarmListRoute.this)) {
+            checkRide();
         }
     }
 
@@ -1928,10 +1887,6 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
     }
 
     private void loadFromDB() {
-        if (isOnlineMode() && isInternetAvailable(FarmListRoute.this)) {
-            showNoInternetRetryDialog(this::getFarmsByRoute);
-            return;
-        }
         ivBack.setVisibility(View.VISIBLE);
         title.setVisibility(View.VISIBLE);
         Executors.newSingleThreadExecutor().execute(() -> {
@@ -2312,14 +2267,7 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
 
 }
     private void handleOfflineRedirection() {
-        if (sharedprefrenceManager.isSyncMode()) {
-                getFarmsByRoute();
-         //   getAllFarms();
-        } else {
-            showNoInternetRetryDialog(() -> {
-                checkRide();
-            });
-        }
+        loadFromDB();
     }
 
     private boolean isOnlineMode() {
