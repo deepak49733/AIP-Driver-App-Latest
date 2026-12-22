@@ -937,8 +937,22 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                     response: Response<CommonError?>
                 ) {
                     if (response.code() == 200) {
-                        sharedprefrenceManager!!.clearRideState()
-                        shouldLogout!!.shouldLogout(true, this@ImprovedFarmList)
+                        apiService!!.postVehicleStatus(
+                            sharedprefrenceManager!!.getDriverIdInt(),
+                            sharedprefrenceManager!!.getVehicleIdInt(),
+                            0,
+                            "Finish"
+                        )?.enqueue(object : Callback<CommonError?> {
+                            override fun onResponse(c: Call<CommonError?>, r: Response<CommonError?>) {
+                                sharedprefrenceManager!!.clearRideState()
+                                shouldLogout!!.shouldLogout(true, this@ImprovedFarmList)
+                            }
+
+                            override fun onFailure(c: Call<CommonError?>, t: Throwable) {
+                                sharedprefrenceManager!!.clearRideState()
+                                shouldLogout!!.shouldLogout(true, this@ImprovedFarmList)
+                            }
+                        })
                     } else try {
                         val loginError = gson!!.fromJson<CommonError?>(
                             response.errorBody()!!.string(),

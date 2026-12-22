@@ -1498,8 +1498,20 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                                 }
                             }
                         }
-                        sharedprefrenceManager.clearRideState();
-                        shouldLogout.shouldLogout(true, FarmListRoute.this);
+                        Call<CommonError> vehicleStatusCall = apiService.postVehicleStatus(sharedprefrenceManager.getDriverIdInt(), sharedprefrenceManager.getVehicleIdInt(), 0, "Finish");
+                        vehicleStatusCall.enqueue(new Callback<CommonError>() {
+                            @Override
+                            public void onResponse(Call<CommonError> call, Response<CommonError> response) {
+                                sharedprefrenceManager.clearRideState();
+                                shouldLogout.shouldLogout(true, FarmListRoute.this);
+                            }
+
+                            @Override
+                            public void onFailure(Call<CommonError> call, Throwable t) {
+                                sharedprefrenceManager.clearRideState();
+                                shouldLogout.shouldLogout(true, FarmListRoute.this);
+                            }
+                        });
                     } else
                         try {
                             String errStr = response.errorBody() != null ? response.errorBody().string() : null;
@@ -1790,6 +1802,9 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                                     routeid = farms.get(0).getRouteID() + "";
                                     tvDate.setText("Orders for " + farmlist.get(0).getOrderDate());
                                     farmListAdapterByRote.notifyDataSetChanged();
+                                } else {
+                                    farmListAdapterByRote.notifyDataSetChanged();
+                                    Toast.makeText(FarmListRoute.this, "Farms not added for selected date", Toast.LENGTH_SHORT).show();
                                 }
                             });
                         });
