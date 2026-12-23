@@ -38,6 +38,7 @@ import com.sc.aipdriver.activities.ui.FarmListRoute;
 import com.sc.aipdriver.activities.ui.SelectRoute;
 
 import java.text.ParseException;
+import java.util.List;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -201,33 +202,9 @@ public class DatePickerFullScreenDialog extends DialogFragment {
             public void onClick(View v) {
                 if (!IsInternetAvailableKt.isInternetAvailable(requireContext())) {
                     checkInternet();
+                } else {
+                    checkRouteAvailabilityAndProceed();
                 }
-                else{
-                if (listener != null) {
-                    Log.d("SelectedDate__", selectedDate);
-
-                    if (selectedDate.isEmpty()) {
-                        if (!tvDateFor.getText().toString().trim().isEmpty()) {
-                            String tvDate = tvDateFor.getText().toString();
-                            String formattedDate = formatToMMDDYYYY(tvDate);
-                            sharedprefrenceManager.setImprovedDate(formattedDate);
-                            SimpleDateFormat inputFormat = new SimpleDateFormat("M/dd/yyyy", Locale.getDefault());
-                            SimpleDateFormat outputFormat = new SimpleDateFormat("yyyy-M-d", Locale.getDefault());
-                            try {
-                                Date datee = inputFormat.parse(tvDate);
-                                selectedDate = outputFormat.format(datee);
-                            } catch (ParseException e) {
-                                e.printStackTrace();
-                                listener.onDateSelected(selectedDate);
-                                dismiss();
-                            }
-                        }
-                    }
-
-                    listener.onDateSelected(selectedDate);
-                }
-                dismiss();
-            }
             }
         });
 //        datePicker.setMaxDate(calendar.getTimeInMillis());
@@ -292,6 +269,212 @@ public class DatePickerFullScreenDialog extends DialogFragment {
 
             }
         });
+    }
+
+    private boolean hasValidFarms(List<PriorityFarmData> data, String targetDate) {
+        if (data == null || data.isEmpty()) {
+            return false;
+        }
+        String expectedDate = formatToMMDDYYYY(targetDate);
+        for (PriorityFarmData farm : data) {
+            if (farm != null && farm.getRemove() == 0) {
+                String farmDate = farm.getOrderDate();
+                if (farmDate != null && !farmDate.trim().isEmpty()) {
+                    String formattedFarmDate = formatToMMDDYYYY(farmDate);
+                    if (expectedDate != null && expectedDate.equalsIgnoreCase(formattedFarmDate)) {
+                        return true;
+                    }
+                } else {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void checkRouteAvailabilityAndProceed() {
+        if (getContext() == null || !isAdded()) {
+            proceedToNextPage();
+            return;
+        }
+
+        if (apiService == null) {
+            apiService = ApiClient.getClient(requireContext()).create(ApiInterface.class);
+        }
+        if (sharedprefrenceManager == null) {
+            sharedprefrenceManager = new SharedprefrenceManager(requireContext());
+        }
+
+        String routeName = getArguments() != null ? getArguments().getString(TITLE, "") : "";
+        if (selectedDate == null || selectedDate.isEmpty()) {
+            if (tvDateFor != null && tvDateFor.getText() != null) {
+                selectedDate = tvDateFor.getText().toString().trim();
+            }
+        }
+
+        String apiDate = formatApiDate(selectedDate);
+        String formattedDisplayDate = formatDisplayDate(selectedDate);
+        String orgId = sharedprefrenceManager.getOrgID();
+        String parentId = sharedprefrenceManager.getParentId();
+        String driverId = sharedprefrenceManager.getDriverID();
+        String token = sharedprefrenceManager.getToken();
+
+        btnOk.setEnabled(false);
+        ShowLoading loadingDialog = new ShowLoading(requireContext());
+        loadingDialog.show();
+
+        Call<BaseResponse<List<PriorityFarmData>>> call = apiService.getFarmINS(
+                routeName,
+                orgId,
+                apiDate,
+                driverId,
+                token
+        );
+
+        call.enqueue(new Callback<BaseResponse<List<PriorityFarmData>>>() {
+            @Override
+            public void onResponse(@NonNull Call<BaseResponse<List<PriorityFarmData>>> call, @NonNull Response<BaseResponse<List<PriorityFarmData>>> response) {
+                boolean isPrimarySuccess = response.code() == 200
+                        && response.body() != null
+                        && (response.body().getStatusCode() == null || response.body().getStatusCode() == 200)
+                        && hasValidFarms(response.body().getData(), selectedDate);
+
+                if (isPrimarySuccess) {
+                    loadingDialog.dismiss();
+                    btnOk.setEnabled(true);
+                    proceedToNextPage();
+                } else {
+                    checkRouteAvailabilityFallback(loadingDialog, routeName, formattedDisplayDate, orgId, parentId, driverId, token);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<BaseResponse<List<PriorityFarmData>>> call, @NonNull Throwable t) {
+                Log.e("DatePickerDialog", "Error checking getFarmINS: " + t.getMessage());
+                checkRouteAvailabilityFallback(loadingDialog, routeName, formattedDisplayDate, orgId, parentId, driverId, token);
+            }
+        });
+    }
+
+    private void checkRouteAvailabilityFallback(ShowLoading loadingDialog, String routeName, String formattedDate, String orgId, String parentId, String driverId, String token) {
+        Call<BaseResponse<List<PriorityFarmData>>> call = apiService.getFarmsWithPriorityDateWise(
+                routeName,
+                orgId,
+                parentId,
+                formattedDate,
+                driverId,
+                null,
+                token
+        );
+
+        call.enqueue(new Callback<BaseResponse<List<PriorityFarmData>>>() {
+            @Override
+            public void onResponse(@NonNull Call<BaseResponse<List<PriorityFarmData>>> call, @NonNull Response<BaseResponse<List<PriorityFarmData>>> response) {
+                loadingDialog.dismiss();
+                btnOk.setEnabled(true);
+
+                boolean isFallbackSuccess = response.code() == 200
+                        && response.body() != null
+                        && (response.body().getStatusCode() == null || response.body().getStatusCode() == 200)
+                        && hasValidFarms(response.body().getData(), selectedDate);
+
+                if (isFallbackSuccess) {
+                    proceedToNextPage();
+                } else {
+                    showNoRouteError();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<BaseResponse<List<PriorityFarmData>>> call, @NonNull Throwable t) {
+                loadingDialog.dismiss();
+                btnOk.setEnabled(true);
+                Log.e("DatePickerDialog", "Error checking FarmPriorityOD: " + t.getMessage());
+                showNoRouteError();
+            }
+        });
+    }
+
+    private void proceedToNextPage() {
+        if (listener != null) {
+            if (selectedDate == null || selectedDate.isEmpty()) {
+                if (tvDateFor != null && tvDateFor.getText() != null) {
+                    String tvDate = tvDateFor.getText().toString().trim();
+                    if (!tvDate.isEmpty()) {
+                        String formattedDate = formatToMMDDYYYY(tvDate);
+                        sharedprefrenceManager.setImprovedDate(formattedDate);
+                        SimpleDateFormat inputFormat = new SimpleDateFormat("M/dd/yyyy", Locale.getDefault());
+                        SimpleDateFormat outputFormat = new SimpleDateFormat("yyyy-M-d", Locale.getDefault());
+                        try {
+                            Date datee = inputFormat.parse(tvDate);
+                            if (datee != null) {
+                                selectedDate = outputFormat.format(datee);
+                            }
+                        } catch (ParseException e) {
+                            e.printStackTrace();
+                        }
+                    }
+                }
+            }
+            listener.onDateSelected(selectedDate);
+        }
+        dismiss();
+    }
+
+    private void showNoRouteError() {
+        if (getContext() != null) {
+            new SweetAlertDialog(requireActivity(), SweetAlertDialog.WARNING_TYPE)
+                    .setTitleText("Notice")
+                    .setContentText("No farm added for this date")
+                    .setConfirmText("OK")
+                    .setConfirmClickListener(sweetAlertDialog -> sweetAlertDialog.dismissWithAnimation())
+                    .show();
+        }
+    }
+
+    private String formatApiDate(String inputDate) {
+        if (inputDate == null || inputDate.isEmpty()) {
+            Calendar cal = Calendar.getInstance();
+            return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.getTime());
+        }
+        try {
+            SimpleDateFormat inputFormat;
+            if (inputDate.contains("-")) {
+                inputFormat = new SimpleDateFormat("yyyy-M-d", Locale.US);
+            } else {
+                inputFormat = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
+            }
+            Date date = inputFormat.parse(inputDate);
+            if (date != null) {
+                return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return inputDate;
+    }
+
+    private String formatDisplayDate(String inputDate) {
+        if (inputDate == null || inputDate.isEmpty()) {
+            Calendar cal = Calendar.getInstance();
+            return new SimpleDateFormat("MM/dd/yyyy", Locale.US).format(cal.getTime());
+        }
+        try {
+            SimpleDateFormat inputFormat;
+            if (inputDate.contains("-")) {
+                inputFormat = new SimpleDateFormat("yyyy-M-d", Locale.US);
+            } else {
+                inputFormat = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
+            }
+            Date date = inputFormat.parse(inputDate);
+            SimpleDateFormat outputFormat = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
+            if (date != null) {
+                return outputFormat.format(date);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return inputDate;
     }
 
     @Override

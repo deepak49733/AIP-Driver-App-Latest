@@ -2,6 +2,7 @@ package com.sc.aipdriver.activities.dialogs;
 
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
+import static com.sc.aipdriver.activities.ui.FarmListRoute.formatToMMDDYYYY;
 
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -23,10 +24,22 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 
 import com.sc.aipdriver.R;
+import com.sc.aipdriver.activities.interfaces.ApiClient;
+import com.sc.aipdriver.activities.interfaces.ApiInterface;
+import com.sc.aipdriver.activities.models.BaseResponse;
+import com.sc.aipdriver.activities.models.PriorityFarmData;
+import com.sc.aipdriver.activities.otherclasses.SharedprefrenceManager;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
 import java.util.Locale;
+
+import cn.pedant.SweetAlert.SweetAlertDialog;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class OrderDateDialogNew extends DialogFragment {
 
@@ -50,6 +63,9 @@ public class OrderDateDialogNew extends DialogFragment {
     private OnDateSelectedListener listener;
     private String selectedDate = "";
     private String showDate = "";
+    private String routeName = "";
+    private ApiInterface apiService;
+    private SharedprefrenceManager sharedprefrenceManager;
 
     public static OrderDateDialogNew newInstance(String date, String route) {
         OrderDateDialogNew dialog = new OrderDateDialogNew();
@@ -80,6 +96,14 @@ public class OrderDateDialogNew extends DialogFragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.dialog_order_date_new, container, false);
+
+        if (getArguments() != null) {
+            routeName = getArguments().getString(ARG_ROUTE, "");
+        }
+        if (getContext() != null) {
+            apiService = ApiClient.getClient(getContext()).create(ApiInterface.class);
+            sharedprefrenceManager = new SharedprefrenceManager(getContext());
+        }
 
         datePicker = view.findViewById(R.id.datePicker);
         btnContinue = view.findViewById(R.id.btn_continue);
@@ -147,13 +171,188 @@ public class OrderDateDialogNew extends DialogFragment {
         });
 
         btnContinue.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onDateSelected(selectedDate);
-            }
-            dismiss();
+            checkRouteAvailabilityAndProceed();
         });
 
         return view;
+    }
+
+    private boolean hasValidFarms(List<PriorityFarmData> data, String targetDate) {
+        if (data == null || data.isEmpty()) {
+            return false;
+        }
+        String expectedDate = formatToMMDDYYYY(targetDate);
+        for (PriorityFarmData farm : data) {
+            if (farm != null && farm.getRemove() == 0) {
+                String farmDate = farm.getOrderDate();
+                if (farmDate != null && !farmDate.trim().isEmpty()) {
+                    String formattedFarmDate = formatToMMDDYYYY(farmDate);
+                    if (expectedDate != null && expectedDate.equalsIgnoreCase(formattedFarmDate)) {
+                        return true;
+                    }
+                } else {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void checkRouteAvailabilityAndProceed() {
+        if (getContext() == null) {
+            proceedToNextPage();
+            return;
+        }
+
+        if (apiService == null || sharedprefrenceManager == null) {
+            apiService = ApiClient.getClient(getContext()).create(ApiInterface.class);
+            sharedprefrenceManager = new SharedprefrenceManager(getContext());
+        }
+
+        String apiDate = formatApiDate(selectedDate);
+        String formattedDisplayDate = formatDisplayDate(selectedDate);
+        String orgId = sharedprefrenceManager.getOrgID();
+        String parentId = sharedprefrenceManager.getParentId();
+        String driverId = sharedprefrenceManager.getDriverID();
+        String token = sharedprefrenceManager.getToken();
+
+        btnContinue.setEnabled(false);
+        ShowLoading loadingDialog = new ShowLoading(getContext());
+        loadingDialog.show();
+
+        Call<BaseResponse<List<PriorityFarmData>>> call = apiService.getFarmINS(
+                routeName,
+                orgId,
+                apiDate,
+                driverId,
+                token
+        );
+
+        call.enqueue(new Callback<BaseResponse<List<PriorityFarmData>>>() {
+            @Override
+            public void onResponse(@NonNull Call<BaseResponse<List<PriorityFarmData>>> call, @NonNull Response<BaseResponse<List<PriorityFarmData>>> response) {
+                boolean isPrimarySuccess = response.code() == 200
+                        && response.body() != null
+                        && (response.body().getStatusCode() == null || response.body().getStatusCode() == 200)
+                        && hasValidFarms(response.body().getData(), selectedDate);
+
+                if (isPrimarySuccess) {
+                    loadingDialog.dismiss();
+                    btnContinue.setEnabled(true);
+                    proceedToNextPage();
+                } else {
+                    checkRouteAvailabilityFallback(loadingDialog, formattedDisplayDate, orgId, parentId, driverId, token);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<BaseResponse<List<PriorityFarmData>>> call, @NonNull Throwable t) {
+                Log.e("OrderDateDialogNew", "Error checking getFarmINS: " + t.getMessage());
+                checkRouteAvailabilityFallback(loadingDialog, formattedDisplayDate, orgId, parentId, driverId, token);
+            }
+        });
+    }
+
+    private void checkRouteAvailabilityFallback(ShowLoading loadingDialog, String formattedDate, String orgId, String parentId, String driverId, String token) {
+        Call<BaseResponse<List<PriorityFarmData>>> call = apiService.getFarmsWithPriorityDateWise(
+                routeName,
+                orgId,
+                parentId,
+                formattedDate,
+                driverId,
+                null,
+                token
+        );
+
+        call.enqueue(new Callback<BaseResponse<List<PriorityFarmData>>>() {
+            @Override
+            public void onResponse(@NonNull Call<BaseResponse<List<PriorityFarmData>>> call, @NonNull Response<BaseResponse<List<PriorityFarmData>>> response) {
+                loadingDialog.dismiss();
+                btnContinue.setEnabled(true);
+
+                boolean isFallbackSuccess = response.code() == 200
+                        && response.body() != null
+                        && (response.body().getStatusCode() == null || response.body().getStatusCode() == 200)
+                        && hasValidFarms(response.body().getData(), selectedDate);
+
+                if (isFallbackSuccess) {
+                    proceedToNextPage();
+                } else {
+                    showNoRouteError();
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<BaseResponse<List<PriorityFarmData>>> call, @NonNull Throwable t) {
+                loadingDialog.dismiss();
+                btnContinue.setEnabled(true);
+                Log.e("OrderDateDialogNew", "Error checking FarmPriorityOD: " + t.getMessage());
+                showNoRouteError();
+            }
+        });
+    }
+
+    private void proceedToNextPage() {
+        if (listener != null) {
+            listener.onDateSelected(selectedDate);
+        }
+        dismiss();
+    }
+
+    private void showNoRouteError() {
+        if (getContext() != null) {
+            new SweetAlertDialog(getContext(), SweetAlertDialog.WARNING_TYPE)
+                    .setTitleText("Notice")
+                    .setContentText("No farm added for this date")
+                    .setConfirmText("OK")
+                    .setConfirmClickListener(sweetAlertDialog -> sweetAlertDialog.dismissWithAnimation())
+                    .show();
+        }
+    }
+
+    private String formatApiDate(String inputDate) {
+        if (inputDate == null || inputDate.isEmpty()) {
+            Calendar cal = Calendar.getInstance();
+            return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.getTime());
+        }
+        try {
+            SimpleDateFormat inputFormat;
+            if (inputDate.contains("-")) {
+                inputFormat = new SimpleDateFormat("yyyy-M-d", Locale.US);
+            } else {
+                inputFormat = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
+            }
+            Date date = inputFormat.parse(inputDate);
+            if (date != null) {
+                return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return inputDate;
+    }
+
+    private String formatDisplayDate(String inputDate) {
+        if (inputDate == null || inputDate.isEmpty()) {
+            Calendar cal = Calendar.getInstance();
+            return new SimpleDateFormat("MM/dd/yyyy", Locale.US).format(cal.getTime());
+        }
+        try {
+            SimpleDateFormat inputFormat;
+            if (inputDate.contains("-")) {
+                inputFormat = new SimpleDateFormat("yyyy-M-d", Locale.US);
+            } else {
+                inputFormat = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
+            }
+            Date date = inputFormat.parse(inputDate);
+            SimpleDateFormat outputFormat = new SimpleDateFormat("MM/dd/yyyy", Locale.US);
+            if (date != null) {
+                return outputFormat.format(date);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return inputDate;
     }
 
     @Override
