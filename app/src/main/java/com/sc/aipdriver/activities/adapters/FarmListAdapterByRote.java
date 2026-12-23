@@ -107,8 +107,26 @@ public class FarmListAdapterByRote extends RecyclerView.Adapter<FarmListAdapterB
             } else if (farmData.getIsLoaded() != null && farmData.getIsLoaded() == 1) {
                 holder.llRoot.setBackgroundColor(ContextCompat.getColor(activity, R.color.green));
                 holder.imgView.setText("Loaded");
-                holder.title.setOnClickListener(null);
-                holder.imgView.setOnClickListener(null);
+                View.OnClickListener loadedClickListener = new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+
+                        int shouldStart = areAllItemsLoaded(farmDataList);
+                        holder.title.setEnabled(false);
+                        Log.d("Analysis__", "Should Start is " + shouldStart);
+                        if (onItemClick != null) {
+                            onItemClick.onItemClick(farmData);
+                        }
+                        holder.title.postDelayed(new Runnable() {
+                            @Override
+                            public void run() {
+                                holder.title.setEnabled(true);
+                            }
+                        }, 1000); // 1 second
+                    }
+                };
+                holder.title.setOnClickListener(loadedClickListener);
+                holder.imgView.setOnClickListener(loadedClickListener);
             } else {
                 holder.llRoot.setBackgroundColor(ContextCompat.getColor(activity, R.color.orange));
                 holder.imgView.setText("Load");
