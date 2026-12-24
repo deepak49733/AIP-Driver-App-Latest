@@ -1639,10 +1639,17 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                             int pId = Integer.parseInt(parentid);
                             if (pId > 0) {
                                 sharedprefrenceManager.setParentId(pId);
+                                sharedprefrenceManager.setRideId(pId);
+                                sharedprefrenceManager.setRideStatus("Start");
                             }
                         } catch (Exception e) {
                             Log.e("FLOW_TRACKER", "Error parsing parentid: " + parentid + ", error: " + e.getMessage());
+                            sharedprefrenceManager.setParentId(parentid);
+                            sharedprefrenceManager.setRideIdString(parentid);
+                            sharedprefrenceManager.setRideStatus("Start");
                         }
+                    } else {
+                        sharedprefrenceManager.setRideStatus("Start");
                     }
                     Log.d("FLOW_TRACKER", "[FarmListRoute] sendFirst success -> ParentId set to: " + sharedprefrenceManager.getParentId() + " -> calling getFarmsByRoute()");
                     Log.d("Analysis__", "getFarmsByRoute SendFirst");

@@ -256,12 +256,14 @@ public class LoginActivity extends AppCompatActivity {
             String rideId = sharedprefrenceManager.getRideId();
             String rideStatus = sharedprefrenceManager.getRideStatus();
 
-            boolean isRideActive = parentId != null && !parentId.equals("0") && !parentId.isEmpty()
-                    && rideId != null && !rideId.equals("0") && !rideId.isEmpty()
-                    && (rideStatus == null || !rideStatus.equalsIgnoreCase("End"));
+            boolean hasParent = parentId != null && !parentId.equals("0") && !parentId.isEmpty();
+            boolean hasRide = rideId != null && !rideId.equals("0") && !rideId.isEmpty();
+            boolean isNotEnded = (rideStatus == null || !rideStatus.equalsIgnoreCase("End"));
+
+            boolean isRideActive = (hasParent || hasRide) && isNotEnded;
 
             String lastActivityName = sharedprefrenceManager.getLastActiveActivity();
-            if (isRideActive && lastActivityName != null && !lastActivityName.isEmpty()) {
+            if (isRideActive && lastActivityName != null && !lastActivityName.isEmpty() && !lastActivityName.contains("DashboardActivity")) {
                 try {
                     Class<?> clazz = Class.forName(lastActivityName);
                     Intent intent = new Intent(LoginActivity.this, clazz);
@@ -295,6 +297,7 @@ public class LoginActivity extends AppCompatActivity {
                         intent.putExtra("FarmName", farmName);
                         intent.putExtra("farmName", farmName);
                     }
+                    intent.putExtra("isResumed", true);
 
                     startActivity(intent);
                     finish();

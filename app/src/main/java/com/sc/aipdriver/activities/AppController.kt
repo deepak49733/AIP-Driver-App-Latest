@@ -24,6 +24,7 @@ import com.sc.aipdriver.activities.dialogs.DatePickerFullScreenDialog
 import com.sc.aipdriver.activities.dialogs.MonthlyScheduleDialogNew
 import com.sc.aipdriver.activities.dialogs.OrderDateDialogNew
 import com.sc.aipdriver.activities.ui.CalendarActivity
+import com.sc.aipdriver.activities.ui.DashboardActivity
 import com.sc.aipdriver.activities.ui.FarmDetailActivity
 import com.sc.aipdriver.activities.ui.FarmDetailActivityNew
 import com.sc.aipdriver.activities.ui.FarmListRoute
@@ -498,7 +499,7 @@ class AppController : Application(), Application.ActivityLifecycleCallbacks {
     override fun onActivityStarted(activity: Activity) {}
     override fun onActivityResumed(activity: Activity) {
         currentActivity = activity
-        if (activity !is LoginActivity && activity !is SelectCar) {
+        if (activity !is LoginActivity && activity !is SelectCar && activity !is DashboardActivity) {
             sharedprefrenceManager?.setLastActiveActivity(activity.javaClass.name)
             val extras = activity.intent?.extras
             if (extras != null) {
@@ -508,11 +509,11 @@ class AppController : Application(), Application.ActivityLifecycleCallbacks {
                 val routeName = extras.getString("ROUTE") ?: extras.getString("RouteName") ?: ""
                 val farmName = extras.getString("FarmName") ?: extras.getString("farmName") ?: ""
 
-                sharedprefrenceManager?.setLastFarmId(farmId)
-                sharedprefrenceManager?.setLastRouteId(routeId)
-                sharedprefrenceManager?.setLastOrderDate(orderDate)
-                sharedprefrenceManager?.setLastRouteName(routeName)
-                sharedprefrenceManager?.setLastFarmName(farmName)
+                if (farmId.isNotEmpty()) sharedprefrenceManager?.setLastFarmId(farmId)
+                if (routeId.isNotEmpty()) sharedprefrenceManager?.setLastRouteId(routeId)
+                if (orderDate.isNotEmpty()) sharedprefrenceManager?.setLastOrderDate(orderDate)
+                if (routeName.isNotEmpty()) sharedprefrenceManager?.setLastRouteName(routeName)
+                if (farmName.isNotEmpty()) sharedprefrenceManager?.setLastFarmName(farmName)
             }
         }
     }
