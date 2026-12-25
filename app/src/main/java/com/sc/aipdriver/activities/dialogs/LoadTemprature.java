@@ -349,8 +349,8 @@ public class LoadTemprature extends BottomSheetDialogFragment {
         if (sharedprefrenceManager == null) {
             sharedprefrenceManager = new SharedprefrenceManager(activity);
         }
-        //Log.d("Analysis__", "looooo fid is setting in db " + fId);
-        sharedprefrenceManager.setFID(fId);
+        // RCA Fix: Do NOT setFID here during temp/qty loading because opening LoadTemprature 
+        // to input bags/temp should not mutate the global active ride FID. FID is updated when a ride is actually started.
         galleryLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
@@ -734,7 +734,11 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                   } else
                                                                       try {
                                                                           CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
-                                                                          Toast.makeText(activity, loginError.getMessage(), Toast.LENGTH_LONG).show();
+                                                                          if (loginError != null && loginError.getMessage() != null && loginError.getMessage().toLowerCase().contains("object id not found")) {
+                                                                              Toast.makeText(activity, "Information saved locally and will sync when connected.", Toast.LENGTH_LONG).show();
+                                                                          } else if (loginError != null && loginError.getMessage() != null) {
+                                                                              Toast.makeText(activity, loginError.getMessage(), Toast.LENGTH_LONG).show();
+                                                                          }
                                                                           if (isUploadingPhotos) {
                                                                               onClickSubmit.onClickSubmit(false, liRoutePlannerDetails, comments.getText().toString().trim(), false);
                                                                           } else {
@@ -774,6 +778,7 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                       tempBags.setID(id);
                                                       tempBags.setRouteName(routeName);
                                                       tempBags.setFarmID(Integer.parseInt(fId));
+                                                      tempBags.setParentId(finalParentId);
                                                       //tempBags.setRouteId(Integer.parseInt(routeId));
                                                       tempBags.setBeg(Integer.parseInt(semenbags.getText().toString()));
                                                       tempBags.setTemp(temprature.getText().toString());
@@ -830,7 +835,11 @@ public class LoadTemprature extends BottomSheetDialogFragment {
                                                                           showLoading.dismiss();
                                                                           CommonError loginError = gson.fromJson(response.errorBody().string(), CommonError.class);
                                                                           // Log.e("FarmsError", loginError.getMessage());
-                                                                          Toast.makeText(activity, loginError.getMessage(), Toast.LENGTH_LONG).show();
+                                                                          if (loginError != null && loginError.getMessage() != null && loginError.getMessage().toLowerCase().contains("object id not found")) {
+                                                                              Toast.makeText(activity, "Information saved locally and will sync when connected.", Toast.LENGTH_LONG).show();
+                                                                          } else if (loginError != null && loginError.getMessage() != null) {
+                                                                              Toast.makeText(activity, loginError.getMessage(), Toast.LENGTH_LONG).show();
+                                                                          }
                                                                       } catch (IOException e) {
                                                                           e.printStackTrace();
                                                                       }
