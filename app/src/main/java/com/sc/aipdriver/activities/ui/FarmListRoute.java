@@ -851,7 +851,15 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
                         }
                     }
 
-                    startActivity(new Intent(FarmListRoute.this, ImprovedFarmList.class).putExtra("orderdate", tvDate.getText().toString().trim()));
+                    String rawText = tvDate.getText() != null ? tvDate.getText().toString().trim() : "";
+                    String cleanDate = formatToMMDDYYYY(rawText);
+                    if (cleanDate != null && cleanDate.contains("Orders for")) {
+                        cleanDate = cleanDate.replace("Orders for", "").trim();
+                    }
+                    if (cleanDate == null || cleanDate.trim().isEmpty()) {
+                        cleanDate = formatToMMDDYYYY(resolveOrderDateForApi());
+                    }
+                    startActivity(new Intent(FarmListRoute.this, ImprovedFarmList.class).putExtra("orderdate", cleanDate));
                     finishAffinity();
                 } else {
                     Toast.makeText(FarmListRoute.this, "Please load all the quantity and temprature details.", Toast.LENGTH_SHORT).show();
@@ -930,6 +938,10 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
     public static String formatToMMDDYYYY(String input) {
         if (input == null || input.trim().isEmpty()) return input;
 
+        if (input.contains("Orders for")) {
+            input = input.replace("Orders for", "").trim();
+        }
+
         String[] inputFormats = {
                 "yyyy-M-d",
                 "yyyy/M/d",
@@ -960,6 +972,10 @@ public class FarmListRoute extends AppCompatActivity implements OnClickSubmit, R
 
     public static String formatToYYYYMMDD(String input) {
         if (input == null || input.trim().isEmpty()) return input;
+
+        if (input.contains("Orders for")) {
+            input = input.replace("Orders for", "").trim();
+        }
 
         String[] inputFormats = {
                 "yyyy-M-d",

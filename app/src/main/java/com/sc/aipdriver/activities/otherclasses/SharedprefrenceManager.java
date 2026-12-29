@@ -440,7 +440,7 @@ public class SharedprefrenceManager {
     }
 
     public void clearAll() {
-        sharedPreferences.edit().clear().apply();
+        sharedPreferences.edit().clear().commit();
     }
 
     public void setMailSent(String mailType, String routeId, String farmId, String date, boolean sent) {

@@ -6,6 +6,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
 
+import com.sc.aipdriver.activities.otherclasses.SharedprefrenceManager;
+import com.sc.aipdriver.activities.otherclasses.ShouldLogout;
+
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
@@ -20,9 +23,9 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient {
 
-    public static final String BASE_URL = "https://aip2.nicoleinfosoftdemo.com/";
+   // public static final String BASE_URL = "https://aip2.nicoleinfosoftdemo.com/";
 
-  //   public static final String BASE_URL = "https://studlink.net/";
+     public static final String BASE_URL = "https://test.studlink.net/";
 
     //public static final String BASE_URL = "https://studlink.net/";
 
@@ -66,8 +69,30 @@ private static Retrofit retrofitHttp1 = null;
                             }
 
                             Request request = builder.build();
+                            Response response = chain.proceed(request);
 
-                            return chain.proceed(request);
+                            if (response.code() == 401 || response.code() == 403) {
+                                Log.w("ApiClient", response.code() + " Unauthorized/Forbidden received from API: " + request.url());
+                                new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (context != null) {
+                                            SharedprefrenceManager prefManager = new SharedprefrenceManager(context);
+                                            ShouldLogout shouldLogout = new ShouldLogout(context, prefManager);
+                                            shouldLogout.logout(context);
+                                        }
+                                    }
+                                });
+
+                                return response.newBuilder()
+                                        .body(okhttp3.ResponseBody.create(
+                                                okhttp3.MediaType.parse("application/json; charset=utf-8"),
+                                                "{\"status\":false,\"message\":\"Unauthorized\"}"
+                                        ))
+                                        .build();
+                            }
+
+                            return response;
                         }
                     })
                     .readTimeout(60, TimeUnit.SECONDS)
@@ -157,7 +182,31 @@ private static Retrofit retrofitHttp1 = null;
                                 builder.header("Authorization", "Bearer " + token);
                             }
 
-                            return chain.proceed(builder.build());
+                            Request request = builder.build();
+                            Response response = chain.proceed(request);
+
+                            if (response.code() == 401 || response.code() == 403) {
+                                Log.w("ApiClient", response.code() + " Unauthorized/Forbidden received from HTTP1 API: " + request.url());
+                                new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (context != null) {
+                                            SharedprefrenceManager prefManager = new SharedprefrenceManager(context);
+                                            ShouldLogout shouldLogout = new ShouldLogout(context, prefManager);
+                                            shouldLogout.logout(context);
+                                        }
+                                    }
+                                });
+
+                                return response.newBuilder()
+                                        .body(okhttp3.ResponseBody.create(
+                                                okhttp3.MediaType.parse("application/json; charset=utf-8"),
+                                                "{\"status\":false,\"message\":\"Unauthorized\"}"
+                                        ))
+                                        .build();
+                            }
+
+                            return response;
                         }
                     })
                     .connectTimeout(60, TimeUnit.SECONDS)

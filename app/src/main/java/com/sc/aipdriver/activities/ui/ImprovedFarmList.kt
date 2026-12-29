@@ -258,17 +258,27 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
         ivClose = findViewById(R.id.ivClose)
         bgTransparent = findViewById(R.id.bgTrasnparent)
         val input = intent.getStringExtra("orderdate") ?: ""
+        val cleanedInput = if (input.contains("Orders for")) input.replace("Orders for", "").trim() else input.trim()
 
-        val regex = Regex("\\b\\d{2}/\\d{2}/\\d{4}\\b")
-        val match = regex.find(input)
+        val regex = Regex("\\b\\d{2}/\\d{2}/\\d{4}\\b|\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{4}/\\d{2}/\\d{2}\\b")
+        val match = regex.find(cleanedInput)
         if (match != null) {
-            orderDate = match.value
+            orderDate = FarmListRoute.formatToMMDDYYYY(match.value)
+        } else if (cleanedInput.isNotEmpty() && !cleanedInput.contains("Orders for")) {
+            orderDate = FarmListRoute.formatToMMDDYYYY(cleanedInput)
         }
 
-        if (orderDate.isEmpty()) {
+        if (orderDate.isEmpty() || orderDate.contains("Orders for")) {
             orderDate = sharedprefrenceManager!!.getDate()
-            Log.d("ImprovedFarmList", "Using saved date from preferences: $orderDate")
+            if (orderDate.contains("Orders for")) {
+                orderDate = FarmListRoute.formatToMMDDYYYY(orderDate)
+            }
         }
+        if (orderDate.isEmpty() || orderDate.contains("Orders for")) {
+            orderDate = SimpleDateFormat("MM/dd/yyyy", Locale.US).format(Date())
+        }
+
+        sharedprefrenceManager!!.setDate(orderDate)
 
         shouldLogout = ShouldLogout(this, sharedprefrenceManager)
         recyclerView = findViewById<RecyclerView?>(R.id.recyclerview)
@@ -2423,8 +2433,11 @@ class ImprovedFarmList : AppCompatActivity(), OnImprovedItemClick, OnClickImprov
                 db.improvedPriorityFarmDao().resetActiveFarms(dateToUse)
             }
 
-            val offlineFarms =
+            var offlineFarms =
                 db.improvedPriorityFarmDao().getFarmsByDate(dateToUse) as MutableList<ImprovedPriorityFarmData>
+            if (offlineFarms.isEmpty()) {
+                offlineFarms = db.improvedPriorityFarmDao().allImprovedFarms as MutableList<ImprovedPriorityFarmData>
+            }
                 
             sortFarmsByPriority(offlineFarms)
 

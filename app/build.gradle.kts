@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.sc.aipdriver.new"
+        applicationId = "com.sc.aipdriver"
         minSdk = 24
         targetSdk = 36
         versionCode = 39

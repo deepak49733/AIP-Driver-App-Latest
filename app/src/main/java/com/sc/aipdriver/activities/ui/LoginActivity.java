@@ -47,6 +47,7 @@ import com.sc.aipdriver.activities.models.CommonError;
 import com.sc.aipdriver.activities.models.LogInData;
 import com.sc.aipdriver.activities.models.UserCred;
 import com.sc.aipdriver.activities.otherclasses.SharedprefrenceManager;
+import com.sc.aipdriver.activities.otherclasses.ShouldLogout;
 import com.sc.aipdriver.activities.room.AppDatabase;
 import com.sc.aipdriver.activities.services.LoginUpdateService;
 
@@ -78,6 +79,7 @@ public class LoginActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ShouldLogout.resetLoggingOutState();
         setContentView(R.layout.activity_login);
         login = findViewById(R.id.btn_login);
         username = findViewById(R.id.input_username);
@@ -377,19 +379,66 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void doLogin(LogInData logInData) {
-        sharedprefrenceManager.setUserCredentials(logInData);
-        sharedprefrenceManager.applyLoginMode(logInData.getModeKey());
-        UserCred userCred = new UserCred();
-        userCred.setUserName(username.getText().toString().trim());
-        userCred.setPswd(password.getText().toString().trim());
-        sharedprefrenceManager.setUserPswd(userCred);
-        sharedprefrenceManager.setToken(logInData.getToken());
-        System.err.println("DRIVER ID  ::::"+logInData.getId());
-        sharedprefrenceManager.setDriverID(logInData.getId());
-        sharedprefrenceManager.setOrgIdID(logInData.getOrgId());
-        sharedprefrenceManager.isAnotherLoggedIn(logInData.getAnotherDeviceLogin());
-        startActivity(new Intent(LoginActivity.this, DashboardActivity.class));
-        finish();
+        showLoading();
+
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    // 1. Clear Room DB tables completely before launching DashboardActivity
+                    AppDatabase db = AppDatabase.Companion.getDatabase(getApplicationContext());
+                    db.priorityFarmDao().clearFarms();
+                    db.improvedPriorityFarmDao().clearImprovedFarms();
+                    db.clearAllTables();
+                    Log.d("LoginActivity", "Room DB tables cleared successfully before new session.");
+                } catch (Exception e) {
+                    Log.e("LoginActivity", "Error clearing Room DB on doLogin: " + e.getMessage());
+                }
+
+                // 2. Set new session credentials and navigate on UI thread
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            if (pDialog != null && pDialog.isShowing()) {
+                                pDialog.dismissWithAnimation();
+                            }
+                        } catch (Exception ignored) {}
+
+                        // Clean old prefs & ride state completely
+                        sharedprefrenceManager.clearAll();
+                        sharedprefrenceManager.clearRideState();
+
+                        // Set new user credentials
+                        sharedprefrenceManager.setUserCredentials(logInData);
+                        sharedprefrenceManager.applyLoginMode(logInData.getModeKey());
+                        UserCred userCred = new UserCred();
+                        userCred.setUserName(username.getText().toString().trim());
+                        userCred.setPswd(password.getText().toString().trim());
+                        sharedprefrenceManager.setUserPswd(userCred);
+                        sharedprefrenceManager.setToken(logInData.getToken());
+                        System.err.println("DRIVER ID  ::::" + logInData.getId());
+                        sharedprefrenceManager.setDriverID(logInData.getId());
+                        sharedprefrenceManager.setOrgIdID(logInData.getOrgId());
+                        sharedprefrenceManager.isAnotherLoggedIn(logInData.getAnotherDeviceLogin());
+
+                        // Save token in MyPref synchronously
+                        try {
+                            getSharedPreferences("MyPref", MODE_PRIVATE)
+                                    .edit()
+                                    .putString("token", logInData.getToken())
+                                    .commit();
+                        } catch (Exception e) {
+                            Log.e("LoginActivity", "Error saving token in MyPref: " + e.getMessage());
+                        }
+
+                        Intent intent = new Intent(LoginActivity.this, DashboardActivity.class);
+                        startActivity(intent);
+                        finish();
+                    }
+                });
+            }
+        }).start();
     }
 
     private void showLoading() {
