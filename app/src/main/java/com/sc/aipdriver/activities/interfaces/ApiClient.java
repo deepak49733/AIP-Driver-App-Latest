@@ -25,9 +25,9 @@ public class ApiClient {
 
    // public static final String BASE_URL = "https://aip2.nicoleinfosoftdemo.com/";
 
-     public static final String BASE_URL = "https://test.studlink.net/";
+    // public static final String BASE_URL = "https://test.studlink.net/";
 
-    //public static final String BASE_URL = "https://studlink.net/";
+    public static final String BASE_URL = "https://studlink.net/";
 
 //    public static final String BASE_URL = "https://studlinktest.nicoleinfosoftdemo.com/";
 private static Retrofit retrofitHttp1 = null;
